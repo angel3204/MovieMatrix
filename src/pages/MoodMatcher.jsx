@@ -89,6 +89,10 @@ export default function MoodMatcher() {
         }
     };
 
+    const handleSelectMovie = useCallback((m) => {
+        navigate(`/movie/${m.id}`);
+    }, [navigate]);
+
     const handleSurpriseMe = () => {
         setIsSurprising(true);
         const otherMoods = MOOD_KEYS.filter(k => k !== selectedMood);
@@ -369,7 +373,7 @@ export default function MoodMatcher() {
                             <MovieCard
                                 key={movie.id}
                                 movie={movie}
-                                onSelectMovie={(m) => navigate(`/movie/${m.id}`)}
+                                onSelectMovie={handleSelectMovie}
                             />
                         ))}
                     </div>

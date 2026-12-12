@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { memo, useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useSelector, useDispatch } from 'react-redux';
 import { selectMyList, toggleMyList } from '../store/movieSlice';
@@ -27,7 +27,7 @@ function highlightMatch(text, query) {
     );
 }
 
-export default function MovieCard({
+function MovieCard({
     movie,
     rankNumber = null,
     searchQuery = '',
@@ -75,13 +75,13 @@ export default function MovieCard({
         ? (rankNumber < 10 ? `0${rankNumber}` : `${rankNumber}`)
         : null;
 
-    const handleCardClick = () => {
+    const handleCardClick = useCallback(() => {
         if (onSelectMovie) {
             onSelectMovie(movie);
         } else {
             navigate(`/movie/${movie.id}`);
         }
-    };
+    }, [onSelectMovie, movie, navigate]);
 
     const handleBookmarkClick = (e) => {
         e.stopPropagation();
@@ -175,3 +175,5 @@ export default function MovieCard({
         </article>
     );
 }
+
+export default memo(MovieCard);

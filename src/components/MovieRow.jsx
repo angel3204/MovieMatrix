@@ -1,7 +1,7 @@
-import React, { useRef } from 'react';
+import React, { memo, useRef, useCallback } from 'react';
 import MovieCard from './MovieCard';
 
-export default function MovieRow({
+function MovieRow({
     title,
     items = [],
     isTop10 = false,
@@ -12,12 +12,12 @@ export default function MovieRow({
 
     if (!items || items.length === 0) return null;
 
-    const handleScroll = (direction) => {
+    const handleScroll = useCallback((direction) => {
         if (rowRef.current) {
             const scrollDistance = direction === 'left' ? -600 : 600;
             rowRef.current.scrollBy({ left: scrollDistance, behavior: 'smooth' });
         }
-    };
+    }, []);
 
     return (
         <section className={`movie-row ${isTop10 ? 'top10-row' : ''}`} aria-label={title}>
@@ -62,3 +62,5 @@ export default function MovieRow({
         </section>
     );
 }
+
+export default memo(MovieRow);

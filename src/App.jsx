@@ -1,72 +1,66 @@
-import React from 'react';
+import React, { Suspense, lazy } from 'react';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { LanguageProvider } from './context/LanguageContext';
 import { ThemeProvider } from './context/ThemeContext';
 import ProtectedRoute from './components/ProtectedRoute';
+import InitialLoader from './components/InitialLoader';
 import MainLayout from './layouts/MainLayout';
 
-import Home from './pages/Home';
-import Movies from './pages/Movies';
-import TVShows from './pages/TVShows';
-import NewPopular from './pages/NewPopular';
-import MyList from './pages/MyList';
-import Search from './pages/Search';
-import Login from './pages/Login';
-import Register from './pages/Register';
-import MovieDetails from './pages/MovieDetails';
-import MovieOverview from './pages/MovieOverview';
-import MovieCast from './pages/MovieCast';
-import MovieReviews from './pages/MovieReviews';
-import MoodMatcher from './pages/MoodMatcher';
-import NotFound from './pages/NotFound';
+// Code-split route pages so each route loads on demand
+const Home = lazy(() => import('./pages/Home'));
+const Movies = lazy(() => import('./pages/Movies'));
+const TVShows = lazy(() => import('./pages/TVShows'));
+const NewPopular = lazy(() => import('./pages/NewPopular'));
+const MyList = lazy(() => import('./pages/MyList'));
+const Search = lazy(() => import('./pages/Search'));
+const Login = lazy(() => import('./pages/Login'));
+const Register = lazy(() => import('./pages/Register'));
+const MovieDetails = lazy(() => import('./pages/MovieDetails'));
+const MovieOverview = lazy(() => import('./pages/MovieOverview'));
+const MovieCast = lazy(() => import('./pages/MovieCast'));
+const MovieReviews = lazy(() => import('./pages/MovieReviews'));
+const MoodMatcher = lazy(() => import('./pages/MoodMatcher'));
+const NotFound = lazy(() => import('./pages/NotFound'));
 
 function AppRoutes() {
     const { loading } = useAuth();
 
     // Show splash screen while AuthContext checks saved session in localStorage
     if (loading) {
-        return (
-            <div className="initial-loader" style={{ position: 'fixed', inset: 0, zIndex: 9999 }}>
-                <div className="loader-content">
-                    <h1 className="loader-logo">MOVIE MATRIX</h1>
-                    <p className="loader-sub">Initializing Movie Matrix...</p>
-                    <div className="loader-progress-ring">
-                        <div className="loader-bar-fill"></div>
-                    </div>
-                </div>
-            </div>
-        );
+        return <InitialLoader isSuspenseFallback />;
     }
 
     return (
-        <Routes>
-            <Route path="/" element={<MainLayout />}>
-                <Route index element={<Home />} />
-                <Route path="movies" element={<Movies />} />
-                <Route path="tv-shows" element={<TVShows />} />
-                <Route path="new-popular" element={<NewPopular />} />
-                <Route path="mood" element={<MoodMatcher />} />
-                <Route
-                    path="my-list"
-                    element={
-                        <ProtectedRoute>
-                            <MyList />
-                        </ProtectedRoute>
-                    }
-                />
-                <Route path="search" element={<Search />} />
-                <Route path="login" element={<Login />} />
-                <Route path="register" element={<Register />} />
-                <Route path="movie/:movieId" element={<MovieDetails />}>
-                    <Route index element={<MovieOverview />} />
-                    <Route path="cast" element={<MovieCast />} />
-                    <Route path="reviews" element={<MovieReviews />} />
+        <Suspense fallback={<InitialLoader isSuspenseFallback />}>
+            <Routes>
+                <Route path="/" element={<MainLayout />}>
+                    <Route index element={<Home />} />
+                    <Route path="movies" element={<Movies />} />
+                    <Route path="tv-shows" element={<TVShows />} />
+                    <Route path="new-popular" element={<NewPopular />} />
+                    <Route path="mood" element={<MoodMatcher />} />
+                    <Route
+                        path="my-list"
+                        element={
+                            <ProtectedRoute>
+                                <MyList />
+                            </ProtectedRoute>
+                        }
+                    />
+                    <Route path="search" element={<Search />} />
+                    <Route path="login" element={<Login />} />
+                    <Route path="register" element={<Register />} />
+                    <Route path="movie/:movieId" element={<MovieDetails />}>
+                        <Route index element={<MovieOverview />} />
+                        <Route path="cast" element={<MovieCast />} />
+                        <Route path="reviews" element={<MovieReviews />} />
+                    </Route>
+                    <Route path="*" element={<NotFound />} />
                 </Route>
-                <Route path="*" element={<NotFound />} />
-            </Route>
-        </Routes>
+            </Routes>
+        </Suspense>
     );
 }
 
