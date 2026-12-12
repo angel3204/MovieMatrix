@@ -1,7 +1,7 @@
 import React from 'react';
 import { useParams, useOutletContext, Link } from 'react-router-dom';
 
-export default function MovieReviews(props) {
+export default function MovieReviews() {
     const { movieId } = useParams();
     const context = useOutletContext() || {};
     const movie = context.movie || null;
@@ -10,22 +10,25 @@ export default function MovieReviews(props) {
 
     return (
         <section
+            id="tabpanel-reviews"
+            role="tabpanel"
+            aria-labelledby="tab-btn-reviews"
             className="movie-reviews-section"
             style={{
-                background: 'var(--bg-secondary)',
+                background: 'var(--bg-card)',
                 border: '1px solid var(--border-color)',
-                borderRadius: '16px',
-                padding: '32px',
-                boxShadow: '0 10px 30px rgba(0, 0, 0, 0.4)'
+                borderRadius: '14px',
+                padding: '24px',
+                marginBottom: '24px'
             }}
         >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px', flexWrap: 'wrap', gap: '12px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px', flexWrap: 'wrap', gap: '12px' }}>
                 <div>
-                    <h3 style={{ fontSize: '1.4rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0 }}>
+                    <h3 style={{ fontSize: '1.25rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0 }}>
                         💬 Audience Reviews &amp; Discussion
                     </h3>
                     <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', marginTop: '4px' }}>
-                        Displaying community reviews for <strong>{movieTitle}</strong> (<code style={{ color: 'var(--accent-color)' }}>ID: {movieId}</code>)
+                        Community reviews for <strong>{movieTitle}</strong> (<code style={{ color: 'var(--accent-color)' }}>ID: {movieId}</code>)
                     </p>
                 </div>
                 <Link
@@ -33,24 +36,23 @@ export default function MovieReviews(props) {
                     className="secondary-btn"
                     style={{ textDecoration: 'none', padding: '8px 16px', fontSize: '0.85rem' }}
                 >
-                    Hide Reviews
+                    Back to Overview
                 </Link>
             </div>
 
-            {/* Placeholder Review Cards */}
             <div className="reviews-list" style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-                <div
+                <article
                     className="review-card"
                     style={{
-                        background: 'var(--bg-card)',
+                        background: 'var(--bg-secondary)',
                         border: '1px solid var(--border-color)',
                         borderRadius: '12px',
                         padding: '18px 22px'
                     }}
                 >
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px', flexWrap: 'wrap', gap: '8px' }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                            <span style={{ width: '32px', height: '32px', borderRadius: '50%', background: 'var(--accent-gradient)', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: '0.8rem' }}>
+                            <span style={{ width: '32px', height: '32px', borderRadius: '50%', background: 'var(--accent-gradient)', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: '0.8rem' }} aria-hidden="true">
                                 MM
                             </span>
                             <strong>MatrixFan99</strong>
@@ -59,22 +61,22 @@ export default function MovieReviews(props) {
                         <span style={{ color: '#fbbf24', fontWeight: 700 }}>⭐⭐⭐⭐⭐ 10/10</span>
                     </div>
                     <p style={{ color: 'var(--text-secondary)', fontSize: '0.95rem', margin: 0, lineHeight: '1.6' }}>
-                        "Incredible visual effects and sound design! One of the best titles in the Movie Matrix catalogue. Keanu Reeves and Carrie-Anne Moss delivered an unforgettable performance."
+                        &ldquo;Incredible visual effects and sound design! One of the best titles in the Movie Matrix catalogue.&rdquo;
                     </p>
-                </div>
+                </article>
 
-                <div
+                <article
                     className="review-card"
                     style={{
-                        background: 'var(--bg-card)',
+                        background: 'var(--bg-secondary)',
                         border: '1px solid var(--border-color)',
                         borderRadius: '12px',
                         padding: '18px 22px'
                     }}
                 >
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px', flexWrap: 'wrap', gap: '8px' }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                            <span style={{ width: '32px', height: '32px', borderRadius: '50%', background: 'linear-gradient(135deg, #10b981, #059669)', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: '0.8rem' }}>
+                            <span style={{ width: '32px', height: '32px', borderRadius: '50%', background: 'linear-gradient(135deg, #10b981, #059669)', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: '0.8rem' }} aria-hidden="true">
                                 CS
                             </span>
                             <strong>CyberScout</strong>
@@ -83,29 +85,9 @@ export default function MovieReviews(props) {
                         <span style={{ color: '#fbbf24', fontWeight: 700 }}>⭐⭐⭐⭐☆ 9/10</span>
                     </div>
                     <p style={{ color: 'var(--text-secondary)', fontSize: '0.95rem', margin: 0, lineHeight: '1.6' }}>
-                        "Atmospheric cyberpunk storytelling with great pacing. The neon aesthetic matches the Cyber Neon theme perfectly!"
+                        &ldquo;Atmospheric storytelling with great pacing. The neon aesthetic matches the Cyber Neon theme perfectly!&rdquo;
                     </p>
-                </div>
-            </div>
-
-            <div
-                style={{
-                    marginTop: '24px',
-                    padding: '14px 20px',
-                    borderRadius: '10px',
-                    background: 'rgba(56, 189, 248, 0.08)',
-                    border: '1px dashed var(--accent-color)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '12px',
-                    fontSize: '0.88rem',
-                    color: 'var(--text-secondary)'
-                }}
-            >
-                <span style={{ fontSize: '1.2rem' }}>ℹ️</span>
-                <span>
-                    <strong>Nested Route Active:</strong> This is a nested view rendered via React Router's <code>&lt;Outlet /&gt;</code> under <code>/movie/{movieId}/reviews</code>. Full user review submissions and rating breakdown will be connected in future steps.
-                </span>
+                </article>
             </div>
         </section>
     );

@@ -16,6 +16,8 @@ import Search from './pages/Search';
 import Login from './pages/Login';
 import Register from './pages/Register';
 import MovieDetails from './pages/MovieDetails';
+import MovieOverview from './pages/MovieOverview';
+import MovieCast from './pages/MovieCast';
 import MovieReviews from './pages/MovieReviews';
 import MoodMatcher from './pages/MoodMatcher';
 import NotFound from './pages/NotFound';
@@ -58,8 +60,9 @@ function AppRoutes() {
                 <Route path="login" element={<Login />} />
                 <Route path="register" element={<Register />} />
                 <Route path="movie/:movieId" element={<MovieDetails />}>
+                    <Route index element={<MovieOverview />} />
+                    <Route path="cast" element={<MovieCast />} />
                     <Route path="reviews" element={<MovieReviews />} />
-                    <Route path="cast" element={<MovieDetails />} />
                 </Route>
                 <Route path="*" element={<NotFound />} />
             </Route>

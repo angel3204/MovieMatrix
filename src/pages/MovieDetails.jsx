@@ -9,13 +9,17 @@ import {
     selectSelectedMovie,
     selectDetailsStatus
 } from '../store/movieSlice';
-import { selectUserRatings, setRating } from '../store/ratingsSlice';
 import { openTrailer, showToast } from '../store/uiSlice';
 import { useLang } from '../context/LanguageContext';
 import { t } from '../data/translations';
 import Tabs from '../components/Tabs';
 import ErrorMessage from '../components/ErrorMessage';
-import MovieReviews from './MovieReviews';
+
+const TABS_CONFIG = [
+    { id: 'overview', label: 'Overview', icon: '📖' },
+    { id: 'cast', label: 'Cast & Crew', icon: '🎭' },
+    { id: 'reviews', label: 'Reviews', icon: '💬', badge: 'Community' }
+];
 
 export default function MovieDetails() {
     const { movieId } = useParams();
@@ -26,19 +30,20 @@ export default function MovieDetails() {
 
     const reduxMedia = useSelector(selectAllMedia);
     const reduxMyList = useSelector(selectMyList);
-    const userRatings = useSelector(selectUserRatings);
     const apiSelectedMovie = useSelector(selectSelectedMovie);
     const { status: detailsStatus, error: detailsError } = useSelector(selectDetailsStatus);
 
     const localMovie = reduxMedia.find(item => String(item.id) === String(movieId));
     const movie = (apiSelectedMovie && String(apiSelectedMovie.id) === String(movieId)) ? apiSelectedMovie : localMovie;
 
-    const [hoveredScore, setHoveredScore] = useState(null);
     const [justAdded, setJustAdded] = useState(false);
 
-    const isReviews = location.pathname.endsWith('/reviews');
-    const isCast = location.pathname.endsWith('/cast');
-    const activeTab = isReviews ? 'reviews' : isCast ? 'cast' : 'overview';
+    // Derive active tab directly from nested route URL
+    const activeTab = location.pathname.endsWith('/reviews')
+        ? 'reviews'
+        : location.pathname.endsWith('/cast')
+        ? 'cast'
+        : 'overview';
 
     // Fetch movie details from API when movieId changes
     useEffect(() => {
@@ -90,10 +95,6 @@ export default function MovieDetails() {
     }
 
     const isInList = reduxMyList.includes(movie.id);
-    const currentScore = (userRatings && userRatings[String(movie.id)] !== undefined && userRatings[String(movie.id)] !== null)
-        ? userRatings[String(movie.id)]
-        : null;
-    const displayedScore = hoveredScore !== null ? hoveredScore : currentScore;
 
     const handleToggleWatchlist = () => {
         dispatch(toggleMyList(movie.id));
@@ -107,11 +108,6 @@ export default function MovieDetails() {
         }
     };
 
-    const handleRateMovie = (scoreValue) => {
-        dispatch(setRating({ id: movie.id, rating: scoreValue }));
-        dispatch(showToast({ message: `✓ ${t('yourRating', lang)}: ${scoreValue}/10`, type: 'success' }));
-    };
-
     const handleTabChange = (tabId) => {
         if (tabId === 'reviews') {
             navigate(`/movie/${movieId}/reviews`, { replace: true });
@@ -121,14 +117,6 @@ export default function MovieDetails() {
             navigate(`/movie/${movieId}`, { replace: true });
         }
     };
-
-    const tabsConfig = [
-        { id: 'overview', label: 'Overview', icon: '📖' },
-        { id: 'cast', label: 'Cast & Crew', icon: '🎭' },
-        { id: 'reviews', label: 'Reviews', icon: '💬', badge: 'Community' }
-    ];
-
-    const castMembers = (movie.cast || '').split(',').map(name => name.trim()).filter(Boolean);
 
     return (
         <article className="page-movie-details" style={{ paddingBottom: '80px' }}>
@@ -189,103 +177,13 @@ export default function MovieDetails() {
                         </div>
 
                         <Tabs
-                            tabs={tabsConfig}
+                            tabs={TABS_CONFIG}
                             activeTab={activeTab}
                             onChange={handleTabChange}
                         />
 
-                        {activeTab === 'overview' && (
-                            <div id="tabpanel-overview" role="tabpanel" aria-labelledby="tab-btn-overview">
-                                <div className="details-extra-grid" style={{ marginBottom: '18px' }}>
-                                    <div><strong>{t('genreLabel', lang)}:</strong> <span>{movie.genre}</span></div>
-                                    <div><strong>{t('castLabel', lang)}:</strong> <span>{movie.cast}</span></div>
-                                </div>
-
-                                <p className="details-description" style={{ fontSize: '1.05rem', lineHeight: '1.7', marginBottom: '24px' }}>
-                                    {movie.description}
-                                </p>
-
-                                {/* Interactive Star Rating Widget */}
-                                <div id="details-user-rating-box" className="modal-user-rating-box" style={{ marginBottom: '24px' }}>
-                                    <div className="rating-box-header">
-                                        <span className="rating-box-title">
-                                            <span aria-hidden="true">⭐</span> {t('yourRating', lang)}
-                                        </span>
-                                        <span id="modal-rating-score-display" className="rating-score-display">
-                                            {displayedScore !== null && displayedScore !== undefined ? `★ ${displayedScore}/10` : 'Not rated yet'}
-                                        </span>
-                                    </div>
-                                    <div
-                                        id="modal-star-widget"
-                                        className="star-rating-widget"
-                                        role="radiogroup"
-                                        aria-label={`Rate ${movie.title} from 1 to 10`}
-                                    >
-                                        {[1, 2, 3, 4, 5].map(starIndex => {
-                                            const scoreValue = starIndex * 2;
-                                            const isFilled = displayedScore !== null && displayedScore >= scoreValue;
-                                            return (
-                                                <button
-                                                    key={starIndex}
-                                                    type="button"
-                                                    className={`star-btn ${isFilled ? 'active' : ''} ${hoveredScore !== null && hoveredScore >= scoreValue ? 'hovered' : ''}`}
-                                                    data-score={scoreValue}
-                                                    data-star={starIndex}
-                                                    aria-label={`Rate ${scoreValue} out of 10 for ${movie.title}`}
-                                                    title={`Rate ${scoreValue}/10`}
-                                                    onMouseEnter={() => setHoveredScore(scoreValue)}
-                                                    onMouseLeave={() => setHoveredScore(null)}
-                                                    onClick={() => handleRateMovie(scoreValue)}
-                                                >
-                                                    {isFilled ? '★' : '☆'}
-                                                </button>
-                                            );
-                                        })}
-                                    </div>
-                                </div>
-                            </div>
-                        )}
-
-                        {activeTab === 'cast' && (
-                            <div id="tabpanel-cast" role="tabpanel" aria-labelledby="tab-btn-cast" style={{ marginBottom: '24px' }}>
-                                <h3 style={{ fontSize: '1.1rem', marginBottom: '14px', color: 'var(--text-primary)' }}>
-                                    Key Performers &amp; Production
-                                </h3>
-                                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))', gap: '14px', marginBottom: '20px' }}>
-                                    {castMembers.map((actor, idx) => (
-                                        <div
-                                            key={idx}
-                                            style={{
-                                                background: 'rgba(255, 255, 255, 0.04)',
-                                                border: '1px solid var(--border-color)',
-                                                borderRadius: '10px',
-                                                padding: '14px',
-                                                display: 'flex',
-                                                alignItems: 'center',
-                                                gap: '10px'
-                                            }}
-                                        >
-                                            <span style={{ fontSize: '1.8rem', background: 'rgba(255, 255, 255, 0.08)', borderRadius: '50%', padding: '6px' }} aria-hidden="true">
-                                                👤
-                                            </span>
-                                            <div>
-                                                <div style={{ fontWeight: 700, fontSize: '0.92rem', color: 'var(--text-primary)' }}>{actor}</div>
-                                                <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>Lead Cast</div>
-                                            </div>
-                                        </div>
-                                    ))}
-                                </div>
-                                <div style={{ padding: '14px', background: 'rgba(255,255,255,0.02)', borderRadius: '8px', border: '1px dashed var(--border-color)', fontSize: '0.88rem' }}>
-                                    <strong>Release:</strong> {movie.year} &nbsp;•&nbsp; <strong>Duration:</strong> {movie.duration} &nbsp;•&nbsp; <strong>Genres:</strong> {movie.genre}
-                                </div>
-                            </div>
-                        )}
-
-                        {activeTab === 'reviews' && (
-                            <div id="tabpanel-reviews" role="tabpanel" aria-labelledby="tab-btn-reviews" style={{ marginBottom: '24px' }}>
-                                <MovieReviews movie={movie} />
-                            </div>
-                        )}
+                        {/* Nested route content (Overview index, Cast, or Reviews) */}
+                        <Outlet context={{ movie, movieId }} />
 
                         {/* Action Buttons Row */}
                         <div className="details-actions-row" style={{ flexWrap: 'wrap', gap: '12px' }}>
