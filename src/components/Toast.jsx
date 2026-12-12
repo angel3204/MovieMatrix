@@ -2,26 +2,24 @@ import React, { useEffect, useRef } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 import { selectToast, hideToast } from '../store/uiSlice';
 
-export default function Toast({ toast: propToast = null }) {
+export default function Toast() {
     const dispatch = useDispatch();
-    const reduxToast = useSelector(selectToast);
-    const activeToast = (reduxToast && reduxToast.visible) ? reduxToast : propToast;
-
+    const toast = useSelector(selectToast);
     const timerRef = useRef(null);
 
     useEffect(() => {
-        if (reduxToast && reduxToast.visible) {
+        if (toast && toast.visible) {
             clearTimeout(timerRef.current);
             timerRef.current = setTimeout(() => {
                 dispatch(hideToast());
             }, 3200);
         }
         return () => clearTimeout(timerRef.current);
-    }, [reduxToast?.id, reduxToast?.visible, dispatch]);
+    }, [toast?.id, toast?.visible, dispatch]);
 
-    if (!activeToast || !activeToast.message) return null;
+    if (!toast || !toast.visible || !toast.message) return null;
 
-    const type = activeToast.type || 'info';
+    const type = toast.type || 'info';
     const typeClass = `toast-${type}`;
 
     const icon = type === 'success'
@@ -39,8 +37,8 @@ export default function Toast({ toast: propToast = null }) {
             role="status"
             aria-live="polite"
         >
-            <span className="toast-icon">{icon}</span>
-            <span>{activeToast.message}</span>
+            <span className="toast-icon" aria-hidden="true">{icon}</span>
+            <span>{toast.message}</span>
         </div>
     );
 }

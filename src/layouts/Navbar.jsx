@@ -1,31 +1,39 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { Link, NavLink, useNavigate, useLocation } from 'react-router-dom';
-import { useSelector } from 'react-redux';
-import { selectMyListCount } from '../store/movieSlice';
+import { useSelector, useDispatch } from 'react-redux';
+import {
+    selectAllMedia,
+    selectMyListCount,
+    selectSearchQuery,
+    setSearchQuery
+} from '../store/movieSlice';
+import { selectUserRatings } from '../store/ratingsSlice';
+import { showToast } from '../store/uiSlice';
 import { useAuth } from '../context/AuthContext';
+import { useTheme } from '../context/ThemeContext';
+import { useLang } from '../context/LanguageContext';
 import { t } from '../data/translations';
 
-export default function Navbar({
-    myListCount: propsMyListCount = 0,
-    searchQuery = "",
-    onSearchChange,
-    onClearSearch,
-    catalogData = [],
-    userRatings = {},
-    currentTheme = "midnight-matrix",
-    onThemeChange,
-    currentUser: propsCurrentUser = null,
-    onSignOut,
-    onOpenFrontPage,
-    lang = "en",
-    onLangChange
-}) {
+const THEME_OPTIONS = [
+    { id: 'midnight-matrix', dotClass: 'dot-midnight', labelKey: 'midnightMatrix' },
+    { id: 'cyber-neon', dotClass: 'dot-neon', labelKey: 'cyberNeon' },
+    { id: 'ocean-noir', dotClass: 'dot-ocean', labelKey: 'oceanNoir' },
+    { id: 'sunset-cinema', dotClass: 'dot-sunset', labelKey: 'sunsetCinema' }
+];
+
+export default function Navbar() {
     const navigate = useNavigate();
     const location = useLocation();
-    const { user: authUser, logout } = useAuth();
-    const currentUser = authUser !== undefined ? authUser : propsCurrentUser;
-    const reduxCount = useSelector(selectMyListCount);
-    const myListCount = reduxCount !== undefined ? reduxCount : propsMyListCount;
+    const dispatch = useDispatch();
+
+    const { user: currentUser, logout } = useAuth();
+    const { theme: currentTheme, changeTheme } = useTheme();
+    const { lang, changeLang } = useLang();
+
+    const myListCount = useSelector(selectMyListCount);
+    const searchQuery = useSelector(selectSearchQuery);
+    const catalogData = useSelector(selectAllMedia);
+    const userRatings = useSelector(selectUserRatings);
 
     const [scrolled, setScrolled] = useState(false);
     const [searchActive, setSearchActive] = useState(false);
@@ -67,12 +75,12 @@ export default function Navbar({
     }, []);
 
     // Search suggestions calculation
-    const suggestions = React.useMemo(() => {
-        const clean = searchQuery ? searchQuery.trim().toLowerCase() : "";
+    const suggestions = useMemo(() => {
+        const clean = searchQuery ? searchQuery.trim().toLowerCase() : '';
         if (!clean) return [];
-        return catalogData.filter(item =>
-            item.title ? item.title.toLowerCase().includes(clean) : false
-        ).slice(0, 5);
+        return catalogData
+            .filter(item => (item.title ? item.title.toLowerCase().includes(clean) : false))
+            .slice(0, 5);
     }, [searchQuery, catalogData]);
 
     const handleSearchToggle = () => {
@@ -99,7 +107,7 @@ export default function Navbar({
     };
 
     const handleClearClick = () => {
-        if (onClearSearch) onClearSearch();
+        dispatch(setSearchQuery(''));
         setShowSuggestions(false);
         if (location.pathname === '/search') {
             navigate('/search');
@@ -111,22 +119,28 @@ export default function Navbar({
         navigate(`/movie/${item.id}`);
     };
 
+    const handleSignOut = () => {
+        setUserMenuOpen(false);
+        logout();
+        dispatch(showToast({ message: 'Signed out successfully 👋', type: 'warning' }));
+    };
+
     const placeholderText = location.pathname.startsWith('/movies')
-        ? t("searchPlaceholderMovies", lang)
+        ? t('searchPlaceholderMovies', lang)
         : location.pathname.startsWith('/tv')
-        ? t("searchPlaceholderTv", lang)
-        : t("searchPlaceholder", lang);
+        ? t('searchPlaceholderTv', lang)
+        : t('searchPlaceholder', lang);
 
     const userFirstName = currentUser && currentUser.name
-        ? currentUser.name.split(" ")[0]
-        : "User";
+        ? currentUser.name.split(' ')[0]
+        : 'User';
 
     const userInitials = currentUser && currentUser.name
-        ? currentUser.name.split(" ").map(n => n[0]).join("").toUpperCase().slice(0, 2)
-        : "U";
+        ? currentUser.name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2)
+        : 'U';
 
     return (
-        <nav id="navbar" className={scrolled ? "scrolled" : ""}>
+        <nav id="navbar" className={scrolled ? 'scrolled' : ''} aria-label="Main navigation">
             <div className="nav-left">
                 <Link
                     to="/"
@@ -141,50 +155,50 @@ export default function Navbar({
                     <li>
                         <NavLink
                             to="/"
-                            className={({ isActive }) => `nav-item ${isActive ? "active" : ""}`}
+                            className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}
                             end
                         >
-                            {t("navHome", lang)}
+                            {t('navHome', lang)}
                         </NavLink>
                     </li>
                     <li>
                         <NavLink
                             to="/tv-shows"
-                            className={({ isActive }) => `nav-item ${isActive ? "active" : ""}`}
+                            className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}
                         >
-                            {t("navTvShows", lang)}
+                            {t('navTvShows', lang)}
                         </NavLink>
                     </li>
                     <li>
                         <NavLink
                             to="/movies"
-                            className={({ isActive }) => `nav-item ${isActive ? "active" : ""}`}
+                            className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}
                         >
-                            {t("navMovies", lang)}
+                            {t('navMovies', lang)}
                         </NavLink>
                     </li>
                     <li>
                         <NavLink
                             to="/new-popular"
-                            className={({ isActive }) => `nav-item ${isActive ? "active" : ""}`}
+                            className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}
                         >
-                            {t("navNewPopular", lang)}
+                            {t('navNewPopular', lang)}
                         </NavLink>
                     </li>
                     <li>
                         <NavLink
                             to="/mood"
-                            className={({ isActive }) => `nav-item mood-nav-item ${isActive ? "active" : ""}`}
+                            className={({ isActive }) => `nav-item mood-nav-item ${isActive ? 'active' : ''}`}
                         >
-                            <span>{t("navMood", lang)}</span>
+                            <span>{t('navMood', lang)}</span>
                         </NavLink>
                     </li>
                     <li>
                         <NavLink
                             to="/my-list"
-                            className={({ isActive }) => `nav-item ${isActive ? "active" : ""}`}
+                            className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}
                         >
-                            <span>{t("navMyList", lang)}</span>{' '}
+                            <span>{t('navMyList', lang)}</span>{' '}
                             <span className="badge" id="mylist-count">{myListCount}</span>
                         </NavLink>
                     </li>
@@ -193,7 +207,7 @@ export default function Navbar({
 
             <div className="nav-right">
                 <div
-                    className={`search-box ${searchActive || searchQuery || location.pathname === '/search' ? "active" : ""}`}
+                    className={`search-box ${searchActive || searchQuery || location.pathname === '/search' ? 'active' : ''}`}
                     id="search-box"
                     ref={searchBoxRef}
                 >
@@ -204,11 +218,14 @@ export default function Navbar({
                         type="button"
                         onClick={handleSearchToggle}
                     >
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                             <circle cx="11" cy="11" r="8"></circle>
                             <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
                         </svg>
                     </button>
+                    <label htmlFor="search-input" className="sr-only">
+                        {placeholderText}
+                    </label>
                     <input
                         type="text"
                         id="search-input"
@@ -216,8 +233,9 @@ export default function Navbar({
                         placeholder={placeholderText}
                         value={searchQuery}
                         autoComplete="off"
+                        aria-label="Search titles, genres, or actors"
                         onChange={(e) => {
-                            if (onSearchChange) onSearchChange(e.target.value);
+                            dispatch(setSearchQuery(e.target.value));
                             setShowSuggestions(e.target.value.trim().length > 0);
                         }}
                         onKeyDown={handleSearchSubmit}
@@ -246,22 +264,25 @@ export default function Navbar({
                     )}
 
                     {showSuggestions && suggestions.length > 0 && (
-                        <div className="search-suggestions-dropdown" id="search-suggestions-dropdown">
+                        <div className="search-suggestions-dropdown" id="search-suggestions-dropdown" role="listbox" aria-label="Search suggestions">
                             {suggestions.map(item => {
                                 const uRating = userRatings ? userRatings[item.id] : null;
                                 return (
-                                    <div
+                                    <button
                                         key={item.id}
+                                        type="button"
                                         className="suggestion-item"
                                         onClick={() => handleSuggestionClick(item)}
+                                        style={{ width: '100%', background: 'none', border: 'none', textAlign: 'left' }}
                                     >
                                         <img
                                             src={item.thumb}
                                             alt={item.title}
                                             className="suggestion-thumb"
+                                            loading="lazy"
                                             onError={(e) => {
                                                 e.currentTarget.onerror = null;
-                                                e.currentTarget.src = 'assets/matrix_awakens.jpg';
+                                                e.currentTarget.src = '/assets/matrix_awakens.jpg';
                                             }}
                                         />
                                         <div className="suggestion-info">
@@ -279,7 +300,7 @@ export default function Navbar({
                                                 )}
                                             </div>
                                         </div>
-                                    </div>
+                                    </button>
                                 );
                             })}
                         </div>
@@ -287,7 +308,7 @@ export default function Navbar({
                 </div>
 
                 <div
-                    className={`theme-dropdown-wrapper ${themeMenuOpen ? "active" : ""}`}
+                    className={`theme-dropdown-wrapper ${themeMenuOpen ? 'active' : ''}`}
                     id="theme-dropdown-wrapper"
                     ref={themeDropdownRef}
                 >
@@ -295,6 +316,7 @@ export default function Navbar({
                         className="theme-picker-btn"
                         id="theme-picker-btn"
                         aria-label="Choose Theme"
+                        aria-expanded={themeMenuOpen}
                         title="Choose Color Theme"
                         type="button"
                         onClick={(e) => {
@@ -302,58 +324,32 @@ export default function Navbar({
                             setThemeMenuOpen(prev => !prev);
                         }}
                     >
-                        <span className="theme-color-dot" id="theme-current-dot" />
-                        <span className="theme-btn-label">{t("themeLabel", lang)}</span>
-                        <span className="dropdown-arrow">▾</span>
+                        <span className="theme-color-dot" id="theme-current-dot" aria-hidden="true" />
+                        <span className="theme-btn-label">{t('themeLabel', lang)}</span>
+                        <span className="dropdown-arrow" aria-hidden="true">▾</span>
                     </button>
 
-                    <div className={`theme-dropdown-menu ${themeMenuOpen ? "" : "hidden"}`} id="theme-dropdown-menu">
-                        <div
-                            className={`theme-option ${currentTheme === "midnight-matrix" ? "active" : ""}`}
-                            data-theme="midnight-matrix"
-                            onClick={(e) => {
-                                onThemeChange("midnight-matrix", e);
-                                setThemeMenuOpen(false);
-                            }}
-                        >
-                            <span className="theme-dot dot-midnight" />
-                            <span>{t("midnightMatrix", lang)}</span>
-                        </div>
-                        <div
-                            className={`theme-option ${currentTheme === "cyber-neon" ? "active" : ""}`}
-                            data-theme="cyber-neon"
-                            onClick={(e) => {
-                                onThemeChange("cyber-neon", e);
-                                setThemeMenuOpen(false);
-                            }}
-                        >
-                            <span className="theme-dot dot-neon" />
-                            <span>{t("cyberNeon", lang)}</span>
-                        </div>
-                        <div
-                            className={`theme-option ${currentTheme === "ocean-noir" ? "active" : ""}`}
-                            data-theme="ocean-noir"
-                            onClick={(e) => {
-                                onThemeChange("ocean-noir", e);
-                                setThemeMenuOpen(false);
-                            }}
-                        >
-                            <span className="theme-dot dot-ocean" />
-                            <span>{t("oceanNoir", lang)}</span>
-                        </div>
-                        <div
-                            className={`theme-option ${currentTheme === "sunset-cinema" ? "active" : ""}`}
-                            data-theme="sunset-cinema"
-                            onClick={(e) => {
-                                onThemeChange("sunset-cinema", e);
-                                setThemeMenuOpen(false);
-                            }}
-                        >
-                            <span className="theme-dot dot-sunset" />
-                            <span>{t("sunsetCinema", lang)}</span>
-                        </div>
+                    <div className={`theme-dropdown-menu ${themeMenuOpen ? '' : 'hidden'}`} id="theme-dropdown-menu" role="menu">
+                        {THEME_OPTIONS.map((opt) => (
+                            <button
+                                key={opt.id}
+                                type="button"
+                                role="menuitemradio"
+                                aria-checked={currentTheme === opt.id}
+                                className={`theme-option ${currentTheme === opt.id ? 'active' : ''}`}
+                                data-theme={opt.id}
+                                onClick={(e) => {
+                                    changeTheme(opt.id, e);
+                                    setThemeMenuOpen(false);
+                                }}
+                                style={{ width: '100%', background: 'none', border: 'none', textAlign: 'left' }}
+                            >
+                                <span className={`theme-dot ${opt.dotClass}`} aria-hidden="true" />
+                                <span>{t(opt.labelKey, lang)}</span>
+                            </button>
+                        ))}
                         <div className="theme-shortcut-hint">
-                            <span>Shortcut: Press <strong>'T'</strong></span>
+                            <span>Shortcut: Press <strong>&apos;T&apos;</strong></span>
                         </div>
                     </div>
                 </div>
@@ -361,12 +357,15 @@ export default function Navbar({
                 {/* Language Selector */}
                 <div className="lang-select-wrapper" id="nav-lang-select-wrapper" title="Select Language">
                     <span className="lang-globe-icon" aria-hidden="true">🌐</span>
+                    <label htmlFor="nav-lang-select" className="sr-only">
+                        Select Language
+                    </label>
                     <select
                         className="lang-select"
                         id="nav-lang-select"
                         aria-label="Select Language"
                         value={lang}
-                        onChange={(e) => onLangChange && onLangChange(e.target.value)}
+                        onChange={(e) => changeLang(e.target.value)}
                     >
                         <option value="en">English</option>
                         <option value="hi">हिन्दी</option>
@@ -381,7 +380,7 @@ export default function Navbar({
                         id="nav-signin-btn"
                         style={{ textDecoration: 'none' }}
                     >
-                        {t("signIn", lang)}
+                        {t('signIn', lang)}
                     </Link>
                 ) : (
                     <div
@@ -393,6 +392,8 @@ export default function Navbar({
                             className="user-avatar-btn"
                             id="user-avatar-btn"
                             type="button"
+                            aria-label="Open user account menu"
+                            aria-expanded={userMenuOpen}
                             onClick={(e) => {
                                 e.stopPropagation();
                                 setUserMenuOpen(prev => !prev);
@@ -404,13 +405,13 @@ export default function Navbar({
                             <span className="user-name-label" id="user-name-label">
                                 {userFirstName}
                             </span>
-                            <span className="dropdown-arrow">▾</span>
+                            <span className="dropdown-arrow" aria-hidden="true">▾</span>
                         </button>
-                        <div className={`user-dropdown-menu ${userMenuOpen ? "" : "hidden"}`} id="user-dropdown-menu">
+                        <div className={`user-dropdown-menu ${userMenuOpen ? '' : 'hidden'}`} id="user-dropdown-menu">
                             <div className="user-dropdown-header">
                                 <strong id="user-full-name">
                                     <span style={{ display: 'block', fontSize: '0.75rem', color: 'var(--accent-color)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '1px', marginBottom: '2px' }}>
-                                        {t("welcomeBack", lang)} 👋
+                                        {t('welcomeBack', lang)} 👋
                                     </span>
                                     {currentUser.name}
                                 </strong>
@@ -425,19 +426,17 @@ export default function Navbar({
                                 style={{ textDecoration: 'none', display: 'flex', alignItems: 'center', gap: '8px' }}
                                 onClick={() => setUserMenuOpen(false)}
                             >
-                                🎬 <span>{t("navMyList", lang)}</span>
+                                🎬 <span>{t('navMyList', lang)}</span>
                             </Link>
-                            <div
+                            <button
+                                type="button"
                                 className="user-dropdown-item signout-item"
                                 id="nav-signout-btn"
-                                onClick={() => {
-                                    setUserMenuOpen(false);
-                                    logout();
-                                    if (onSignOut) onSignOut();
-                                }}
+                                onClick={handleSignOut}
+                                style={{ width: '100%', background: 'none', border: 'none', textAlign: 'left' }}
                             >
-                                🚪 <span>{t("signOut", lang)}</span>
-                            </div>
+                                🚪 <span>{t('signOut', lang)}</span>
+                            </button>
                         </div>
                     </div>
                 )}

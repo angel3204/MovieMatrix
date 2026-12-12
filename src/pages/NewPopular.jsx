@@ -1,38 +1,20 @@
 import React from 'react';
-import { useOutletContext } from 'react-router-dom';
+import { useSelector } from 'react-redux';
+import { selectAllMedia } from '../store/movieSlice';
+import { useLang } from '../context/LanguageContext';
+import { tabConfigs } from '../data/catalogData';
 import HeroBanner from '../components/HeroBanner';
 import MovieRow from '../components/MovieRow';
 import { t } from '../data/translations';
 
-export default function NewPopular(props) {
-    const context = useOutletContext() || {};
-    const effectiveProps = { ...context, ...props };
-
-    const {
-        catalogData = [],
-        tabConfigs = {},
-        myList = [],
-        userRatings = {},
-        onToggleList,
-        onPlayTrailer,
-        onToast,
-        lang = "en"
-    } = effectiveProps;
-
-    const npConfig = tabConfigs["new-popular"] || {};
+export default function NewPopular() {
+    const { lang } = useLang();
+    const catalogData = useSelector(selectAllMedia);
+    const npConfig = tabConfigs['new-popular'] || {};
 
     return (
         <div className="page-newpopular">
-            <HeroBanner
-                currentTab="new-popular"
-                catalogData={catalogData}
-                tabConfigs={tabConfigs}
-                myList={myList}
-                onToggleList={onToggleList}
-                onPlayTrailer={onPlayTrailer}
-                onToast={onToast}
-                lang={lang}
-            />
+            <HeroBanner currentTab="new-popular" />
 
             <div id="content-rows-container">
                 {npConfig.rows && npConfig.rows.map((row) => {
@@ -41,7 +23,7 @@ export default function NewPopular(props) {
                     );
                     if (matchingItems.length === 0) return null;
 
-                    const isTop10 = row.category === "top10" || row.title.toLowerCase().includes("top 10");
+                    const isTop10 = row.category === 'top10' || row.title.toLowerCase().includes('top 10');
                     const rowTitle = row.titleKey ? t(row.titleKey, lang) : row.title;
 
                     return (
@@ -50,11 +32,6 @@ export default function NewPopular(props) {
                             title={rowTitle}
                             items={matchingItems}
                             isTop10={isTop10}
-                            myList={myList}
-                            userRatings={userRatings}
-                            onToggleList={onToggleList}
-                            onPlayTrailer={onPlayTrailer}
-                            lang={lang}
                         />
                     );
                 })}

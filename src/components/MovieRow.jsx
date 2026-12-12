@@ -5,13 +5,8 @@ export default function MovieRow({
     title,
     items = [],
     isTop10 = false,
-    myList = [],
-    userRatings = {},
-    searchQuery = "",
-    onToggleList,
-    onSelectMovie,
-    onPlayTrailer,
-    lang = "en"
+    searchQuery = '',
+    onSelectMovie
 }) {
     const rowRef = useRef(null);
 
@@ -25,7 +20,7 @@ export default function MovieRow({
     };
 
     return (
-        <div className={`movie-row ${isTop10 ? 'top10-row' : ''}`}>
+        <section className={`movie-row ${isTop10 ? 'top10-row' : ''}`} aria-label={title}>
             <h3>
                 <span>{title}</span>
                 {isTop10 && <span className="row-category-tag">TOP 10</span>}
@@ -49,12 +44,7 @@ export default function MovieRow({
                             movie={item}
                             rankNumber={isTop10 ? index + 1 : null}
                             searchQuery={searchQuery}
-                            isInList={myList.includes(item.id)}
-                            userRating={userRatings ? userRatings[item.id] : null}
-                            onToggleList={onToggleList}
                             onSelectMovie={onSelectMovie}
-                            onPlayTrailer={onPlayTrailer}
-                            lang={lang}
                         />
                     ))}
                 </div>
@@ -69,7 +59,6 @@ export default function MovieRow({
                     ›
                 </button>
             </div>
-        </div>
+        </section>
     );
 }
-

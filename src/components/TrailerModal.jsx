@@ -1,20 +1,23 @@
 import React from 'react';
+import { useSelector, useDispatch } from 'react-redux';
+import { selectActiveTrailer, closeTrailer } from '../store/uiSlice';
 import Modal from './Modal';
 
-export default function TrailerModal({
-    item,
-    isOpen = false,
-    onClose
-}) {
+export default function TrailerModal() {
+    const dispatch = useDispatch();
+    const item = useSelector(selectActiveTrailer);
+    const isOpen = Boolean(item);
+
     if (!isOpen || !item) return null;
 
-    const youtubeId = item.youtubeId || item.id || "9ix7TUGVYIo";
+    const handleClose = () => dispatch(closeTrailer());
+    const youtubeId = item.youtubeId || item.id || '9ix7TUGVYIo';
     const embedUrl = `https://www.youtube.com/embed/${youtubeId}?autoplay=1&rel=0&modestbranding=1`;
 
     return (
         <Modal
             isOpen={isOpen}
-            onClose={onClose}
+            onClose={handleClose}
             size="video"
             contentClassName="video-modal-content"
             ariaLabel={`${item.title} Trailer`}
@@ -36,7 +39,7 @@ export default function TrailerModal({
                 </h3>
                 <button
                     className="secondary-btn close-trailer-btn"
-                    onClick={onClose}
+                    onClick={handleClose}
                     type="button"
                 >
                     Close Trailer

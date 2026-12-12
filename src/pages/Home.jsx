@@ -1,11 +1,13 @@
 import React, { useEffect } from 'react';
-import { useOutletContext, Link } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { useSelector, useDispatch } from 'react-redux';
 import {
     fetchHomeSections,
     selectHomeSections,
     selectHomeStatus
 } from '../store/movieSlice';
+import { selectShowLanding } from '../store/uiSlice';
+import { useLang } from '../context/LanguageContext';
 import HeroBanner from '../components/HeroBanner';
 import MovieRow from '../components/MovieRow';
 import CinematicLanding from './CinematicLanding';
@@ -24,73 +26,45 @@ const QUICK_MOODS = [
     { id: 'bored', emoji: '🥱', name: 'Bored', color: '#eab308' }
 ];
 
-export default function Home(props) {
-    const context = useOutletContext() || {};
-    const effectiveProps = { ...context, ...props };
-
-    const {
-        catalogData = [],
-        tabConfigs = {},
-        myList = [],
-        userRatings = {},
-        onToggleList,
-        onPlayTrailer,
-        onToast,
-        lang = "en",
-        showLanding = false,
-        onDismissLanding,
-        onLangChange
-    } = effectiveProps;
-
+export default function Home() {
     const dispatch = useDispatch();
+    const { lang } = useLang();
+
+    const showLanding = useSelector(selectShowLanding);
     const homeSections = useSelector(selectHomeSections);
     const { status: homeStatus, error: homeError } = useSelector(selectHomeStatus);
 
-    // Fetch real API home sections on initial mount
+    // Fetch home sections on mount and abort if unmounted mid-flight
     useEffect(() => {
-        dispatch(fetchHomeSections());
+        const promise = dispatch(fetchHomeSections());
+        return () => {
+            promise.abort();
+        };
     }, [dispatch]);
+
+    const hasAnyContent = Boolean(
+        (homeSections.trending && homeSections.trending.length > 0) ||
+        (homeSections.popular && homeSections.popular.length > 0) ||
+        (homeSections.topRated && homeSections.topRated.length > 0) ||
+        (homeSections.upcoming && homeSections.upcoming.length > 0)
+    );
 
     return (
         <div className="page-home">
-            {showLanding && (
-                <CinematicLanding
-                    catalogData={catalogData}
-                    onEnter={onDismissLanding}
-                    onExploreTrailers={() => {
-                        if (onDismissLanding) onDismissLanding();
-                        const heroItem = catalogData.find(i => i.id === "matrix-awakens") || catalogData[0];
-                        if (onPlayTrailer) onPlayTrailer(heroItem);
-                    }}
-                    onSignIn={() => {
-                        if (onDismissLanding) onDismissLanding();
-                    }}
-                    lang={lang}
-                    onLangChange={onLangChange}
-                />
-            )}
+            {showLanding && <CinematicLanding />}
 
-            <HeroBanner
-                currentTab="home"
-                catalogData={catalogData}
-                tabConfigs={tabConfigs}
-                myList={myList}
-                onToggleList={onToggleList}
-                onPlayTrailer={onPlayTrailer}
-                onToast={onToast}
-                lang={lang}
-            />
+            <HeroBanner currentTab="home" />
 
             {/* Interactive Mood Matcher Quick-Bar */}
             <section className="home-mood-bar-container" aria-label="Mood quick recommendations">
                 <div className="home-mood-bar-header">
                     <div className="home-mood-bar-title">
-                        <span>🎭</span>
-                        <span>{t("moodHomePrompt", lang)}</span>
+                        <span aria-hidden="true">🎭</span>
+                        <span>{t('moodHomePrompt', lang)}</span>
                     </div>
                     <Link to="/mood" className="home-mood-explore-all">
-                        <span>{t("navMood", lang)}</span>
-                        <span>→</span>
+                        <span>{t('navMood', lang)}</span>
+                        <span aria-hidden="true">→</span>
                     </Link>
                 </div>
                 <div className="home-mood-chips-scroll">
@@ -101,7 +75,7 @@ export default function Home(props) {
                             className="home-mood-chip"
                             style={{ '--chip-accent': m.color }}
                         >
-                            <span>{m.emoji}</span>
+                            <span aria-hidden="true">{m.emoji}</span>
                             <span>{t(`mood_${m.id}`, lang) !== `mood_${m.id}` ? t(`mood_${m.id}`, lang) : m.name}</span>
                         </Link>
                     ))}
@@ -122,34 +96,33 @@ export default function Home(props) {
                 {/* Async Error State with Retry Button */}
                 {homeStatus === 'failed' && (
                     <ErrorMessage
-                        message={homeError || "We could not load the latest movies from the database."}
+                        message={homeError || 'We could not load the latest movies from the database.'}
                         onRetry={() => dispatch(fetchHomeSections())}
                     />
+                )}
+
+                {/* Empty State when API returns no rows */}
+                {homeStatus === 'succeeded' && !hasAnyContent && (
+                    <div className="empty-search-box" style={{ margin: '40px auto', textAlign: 'center' }}>
+                        <div className="empty-search-icon" aria-hidden="true">🎬</div>
+                        <h3>No results found</h3>
+                        <p>No titles are available right now. Please try again later.</p>
+                    </div>
                 )}
 
                 {/* 1. Trending Now Section */}
                 {homeSections.trending && homeSections.trending.length > 0 && (
                     <MovieRow
-                        title={t("trendingNowTitle", lang)}
+                        title={t('trendingNowTitle', lang)}
                         items={homeSections.trending}
-                        myList={myList}
-                        userRatings={userRatings}
-                        onToggleList={onToggleList}
-                        onPlayTrailer={onPlayTrailer}
-                        lang={lang}
                     />
                 )}
 
                 {/* 2. Popular Movies Section */}
                 {homeSections.popular && homeSections.popular.length > 0 && (
                     <MovieRow
-                        title={t("popularMoviesTitle", lang)}
+                        title={t('popularMoviesTitle', lang)}
                         items={homeSections.popular}
-                        myList={myList}
-                        userRatings={userRatings}
-                        onToggleList={onToggleList}
-                        onPlayTrailer={onPlayTrailer}
-                        lang={lang}
                     />
                 )}
 
@@ -158,11 +131,6 @@ export default function Home(props) {
                     <MovieRow
                         title="Top Rated Titles"
                         items={homeSections.topRated}
-                        myList={myList}
-                        userRatings={userRatings}
-                        onToggleList={onToggleList}
-                        onPlayTrailer={onPlayTrailer}
-                        lang={lang}
                     />
                 )}
 
@@ -171,11 +139,6 @@ export default function Home(props) {
                     <MovieRow
                         title="Upcoming Releases"
                         items={homeSections.upcoming}
-                        myList={myList}
-                        userRatings={userRatings}
-                        onToggleList={onToggleList}
-                        onPlayTrailer={onPlayTrailer}
-                        lang={lang}
                     />
                 )}
             </div>

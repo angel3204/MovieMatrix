@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { useSearchParams, useOutletContext } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import { useSelector, useDispatch } from 'react-redux';
 import {
     selectFilteredMedia,
@@ -9,6 +9,7 @@ import {
     fetchSearchThunk,
     resetFilters
 } from '../store/movieSlice';
+import { useLang } from '../context/LanguageContext';
 import useDebounce from '../hooks/useDebounce';
 import MovieCard from '../components/MovieCard';
 import FilterBar from '../components/FilterBar';
@@ -16,39 +17,34 @@ import MovieSkeleton from '../components/MovieSkeleton';
 import ErrorMessage from '../components/ErrorMessage';
 import { t } from '../data/translations';
 
-export default function Search(props) {
-    const context = useOutletContext() || {};
-    const effectiveProps = { ...context, ...props };
-
-    const {
-        userRatings = {},
-        onToggleList,
-        onPlayTrailer,
-        lang = "en"
-    } = effectiveProps;
-
+export default function Search() {
+    const { lang } = useLang();
     const [searchParams, setSearchParams] = useSearchParams();
-    const queryParam = searchParams.get('q') || "";
+    const queryParam = searchParams.get('q') || '';
 
     const dispatch = useDispatch();
     const searchQuery = useSelector(selectSearchQuery);
     const filteredResults = useSelector(selectFilteredMedia);
     const { status: searchStatus, error: searchError } = useSelector(selectSearchStatus);
 
-    // Debounce the search input by 500ms
-    const debouncedQuery = useDebounce(searchQuery, 500);
+    // Debounce the search input by 450ms to avoid firing a request on every keystroke
+    const debouncedQuery = useDebounce(searchQuery, 450);
 
-    // Sync URL param with Redux store initially
+    // Sync URL query param (?q=...) into Redux searchQuery when navigating directly
     useEffect(() => {
-        if (queryParam !== searchQuery) {
+        if (queryParam && queryParam !== searchQuery) {
             dispatch(setSearchQuery(queryParam));
         }
     }, [queryParam, dispatch]);
 
-    // Dispatch real API search when debounced query updates
+    // Dispatch debounced API search and abort stale requests on query change or unmount
     useEffect(() => {
-        if (debouncedQuery.trim().length > 1) {
-            dispatch(fetchSearchThunk({ query: debouncedQuery.trim() }));
+        const cleanQuery = debouncedQuery.trim();
+        if (cleanQuery.length > 1) {
+            const promise = dispatch(fetchSearchThunk({ query: cleanQuery }));
+            return () => {
+                promise.abort();
+            };
         }
     }, [debouncedQuery, dispatch]);
 
@@ -63,7 +59,7 @@ export default function Search(props) {
     };
 
     const handleClearSearch = () => {
-        dispatch(setSearchQuery(""));
+        dispatch(setSearchQuery(''));
         setSearchParams({});
     };
 
@@ -80,7 +76,7 @@ export default function Search(props) {
         <section id="search-results-section" style={{ padding: '95px 4% 80px', minHeight: '75vh' }}>
             {/* Header & Search Bar Input */}
             <div className="search-results-header" style={{ marginBottom: '24px' }}>
-                <div style={{ flex: 1, minWidth: '280px' }}>
+                <div style={{ flex: 1, minWidth: '240px' }}>
                     <h2 className="section-heading" id="search-results-title">
                         {titleText}
                     </h2>
@@ -101,8 +97,12 @@ export default function Search(props) {
                             boxShadow: '0 4px 20px rgba(0, 0, 0, 0.4)'
                         }}
                     >
-                        <span style={{ fontSize: '1.1rem', marginRight: '8px', opacity: 0.7 }}>🔍</span>
+                        <span style={{ fontSize: '1.1rem', marginRight: '8px', opacity: 0.7 }} aria-hidden="true">🔍</span>
+                        <label htmlFor="page-search-input" className="sr-only">
+                            Search movies and TV shows
+                        </label>
                         <input
+                            id="page-search-input"
                             type="text"
                             className="react-search-input"
                             style={{
@@ -114,7 +114,7 @@ export default function Search(props) {
                                 outline: 'none',
                                 fontSize: '0.95rem'
                             }}
-                            placeholder={t("searchPlaceholder", lang)}
+                            placeholder={t('searchPlaceholder', lang)}
                             value={searchQuery}
                             onChange={handleSearchInputChange}
                             aria-label="Search movies and TV shows"
@@ -131,6 +131,7 @@ export default function Search(props) {
                                     cursor: 'pointer',
                                     padding: '4px 8px'
                                 }}
+                                aria-label="Clear search"
                                 title="Clear search"
                             >
                                 &times;
@@ -156,16 +157,16 @@ export default function Search(props) {
             {/* API Search Error State */}
             {searchStatus === 'failed' && (
                 <ErrorMessage
-                    message={searchError || "Unable to complete search query."}
+                    message={searchError || 'Unable to complete search query.'}
                     onRetry={() => dispatch(fetchSearchThunk({ query: debouncedQuery.trim() }))}
                 />
             )}
 
             {/* Results Grid or Empty State */}
-            {searchStatus !== 'loading' && filteredResults.length === 0 ? (
+            {searchStatus !== 'loading' && searchStatus !== 'failed' && filteredResults.length === 0 ? (
                 <div className="empty-search-box" style={{ margin: '40px auto', textAlign: 'center' }}>
-                    <div className="empty-search-icon" style={{ fontSize: '3.5rem', marginBottom: '16px' }}>🔍</div>
-                    <h3 style={{ fontSize: '1.5rem', marginBottom: '10px', color: 'var(--text-primary)' }}>NO TITLES FOUND</h3>
+                    <div className="empty-search-icon" style={{ fontSize: '3.5rem', marginBottom: '16px' }} aria-hidden="true">🔍</div>
+                    <h3 style={{ fontSize: '1.5rem', marginBottom: '10px', color: 'var(--text-primary)' }}>No results found</h3>
                     <p style={{ color: 'var(--text-secondary)', maxWidth: '500px', margin: '0 auto 24px', lineHeight: 1.6 }}>
                         No movies or shows matched your query or filter criteria. Try searching for another keyword or resetting the active filters.
                     </p>
@@ -175,23 +176,21 @@ export default function Search(props) {
                         onClick={handleResetAll}
                         style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}
                     >
-                        <span>↺</span> <span>Reset All Filters</span>
+                        <span aria-hidden="true">↺</span> <span>Reset All Filters</span>
                     </button>
                 </div>
             ) : (
-                <div className="search-grid" id="search-grid">
-                    {filteredResults.map(item => (
-                        <MovieCard
-                            key={item.id}
-                            movie={item}
-                            searchQuery={searchQuery}
-                            userRating={userRatings ? userRatings[item.id] : null}
-                            onToggleList={onToggleList}
-                            onPlayTrailer={onPlayTrailer}
-                            lang={lang}
-                        />
-                    ))}
-                </div>
+                searchStatus !== 'loading' && filteredResults.length > 0 && (
+                    <div className="search-grid" id="search-grid">
+                        {filteredResults.map(item => (
+                            <MovieCard
+                                key={item.id}
+                                movie={item}
+                                searchQuery={searchQuery}
+                            />
+                        ))}
+                    </div>
+                )
             )}
         </section>
     );

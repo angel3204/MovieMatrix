@@ -1,10 +1,14 @@
 import React, { useState, useEffect } from 'react';
+import { useLang } from '../context/LanguageContext';
 import { t } from '../data/translations';
 
-export default function InitialLoader({ lang }) {
+export default function InitialLoader({ isSuspenseFallback = false }) {
+    const { lang } = useLang();
+
     const [visible, setVisible] = useState(() => {
+        if (isSuspenseFallback) return true;
         try {
-            return sessionStorage.getItem("movieMatrixIntroSeen") !== "true";
+            return sessionStorage.getItem('movieMatrixIntroSeen') !== 'true';
         } catch {
             return true;
         }
@@ -12,7 +16,7 @@ export default function InitialLoader({ lang }) {
     const [fadeOut, setFadeOut] = useState(false);
 
     useEffect(() => {
-        if (!visible) return;
+        if (isSuspenseFallback || !visible) return;
 
         const timer1 = setTimeout(() => {
             setFadeOut(true);
@@ -26,15 +30,20 @@ export default function InitialLoader({ lang }) {
             clearTimeout(timer1);
             clearTimeout(timer2);
         };
-    }, [visible]);
+    }, [visible, isSuspenseFallback]);
 
     if (!visible) return null;
 
     return (
-        <div id="initial-loader" className={`initial-loader ${fadeOut ? 'fade-out' : ''}`}>
+        <div
+            id={isSuspenseFallback ? undefined : 'initial-loader'}
+            className={`initial-loader ${fadeOut ? 'fade-out' : ''}`}
+            role="status"
+            aria-label="Loading Movie Matrix"
+        >
             <div className="loader-content">
                 <h1 className="loader-logo">MOVIE MATRIX</h1>
-                <p className="loader-sub">{t("initializingExperience", lang)}</p>
+                <p className="loader-sub">{t('initializingExperience', lang)}</p>
                 <div className="loader-progress-ring">
                     <div className="loader-bar-fill"></div>
                 </div>

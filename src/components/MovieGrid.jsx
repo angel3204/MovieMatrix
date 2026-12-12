@@ -1,25 +1,23 @@
 import React from 'react';
 import MovieCard from './MovieCard';
+import { useLang } from '../context/LanguageContext';
 import { t } from '../data/translations';
 
 export default function MovieGrid({
     movies = [],
-    myList = [],
-    userRatings = {},
-    searchQuery = "",
-    onToggleList,
+    searchQuery = '',
     onSelectMovie,
-    onPlayTrailer,
-    lang = "en",
     emptyTitle,
     emptyDesc
 }) {
+    const { lang } = useLang();
+
     if (!movies || movies.length === 0) {
         return (
             <div className="empty-search-box" style={{ margin: '40px auto' }}>
-                <div className="empty-search-icon">🔍</div>
-                <h3>{emptyTitle || t("noReactMatches", lang)}</h3>
-                <p>{emptyDesc || t("noReactMatchesDesc", lang)}</p>
+                <div className="empty-search-icon" aria-hidden="true">🔍</div>
+                <h3>{emptyTitle || t('noReactMatches', lang)}</h3>
+                <p>{emptyDesc || t('noReactMatchesDesc', lang)}</p>
             </div>
         );
     }
@@ -31,12 +29,7 @@ export default function MovieGrid({
                     key={movie.id}
                     movie={movie}
                     searchQuery={searchQuery}
-                    isInList={myList.includes(movie.id)}
-                    userRating={userRatings ? userRatings[movie.id] : null}
-                    onToggleList={onToggleList}
                     onSelectMovie={onSelectMovie}
-                    onPlayTrailer={onPlayTrailer}
-                    lang={lang}
                 />
             ))}
         </div>

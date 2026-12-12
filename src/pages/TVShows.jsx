@@ -1,5 +1,4 @@
 import React, { useEffect, useState } from 'react';
-import { useOutletContext } from 'react-router-dom';
 import { useSelector, useDispatch } from 'react-redux';
 import {
     fetchTVShowsList,
@@ -7,6 +6,7 @@ import {
     selectTVPagination,
     resetFilters
 } from '../store/movieSlice';
+import { useLang } from '../context/LanguageContext';
 import HeroBanner from '../components/HeroBanner';
 import MovieCard from '../components/MovieCard';
 import FilterBar from '../components/FilterBar';
@@ -15,33 +15,21 @@ import ErrorMessage from '../components/ErrorMessage';
 import Button from '../components/Button';
 import { t } from '../data/translations';
 
-export default function TVShows(props) {
-    const context = useOutletContext() || {};
-    const effectiveProps = { ...context, ...props };
-
-    const {
-        catalogData = [],
-        tabConfigs = {},
-        myList = [],
-        userRatings = {},
-        onToggleList,
-        onPlayTrailer,
-        onToast,
-        lang = "en"
-    } = effectiveProps;
-
+export default function TVShows() {
     const dispatch = useDispatch();
+    const { lang } = useLang();
+
     const tvShows = useSelector(selectFilteredTVShows);
     const { page, hasMore, status, error } = useSelector(selectTVPagination);
-
     const [isLoadingMore, setIsLoadingMore] = useState(false);
 
-    // Initial load of TV Shows from API
     useEffect(() => {
-        dispatch(fetchTVShowsList({ page: 1, append: false }));
+        const promise = dispatch(fetchTVShowsList({ page: 1, append: false }));
+        return () => {
+            promise.abort();
+        };
     }, [dispatch]);
 
-    // Handle "Load More" pagination
     const handleLoadMore = async () => {
         setIsLoadingMore(true);
         await dispatch(fetchTVShowsList({ page: page + 1, append: true }));
@@ -50,22 +38,13 @@ export default function TVShows(props) {
 
     return (
         <div className="page-tvshows">
-            <HeroBanner
-                currentTab="tv"
-                catalogData={catalogData}
-                tabConfigs={tabConfigs}
-                myList={myList}
-                onToggleList={onToggleList}
-                onPlayTrailer={onPlayTrailer}
-                onToast={onToast}
-                lang={lang}
-            />
+            <HeroBanner currentTab="tv" />
 
             <section className="catalog-browse-section" style={{ padding: '30px 4% 80px' }}>
                 <div style={{ marginBottom: '24px', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: '10px' }}>
                     <div>
                         <h2 className="section-heading" style={{ fontSize: '1.8rem', fontWeight: 800 }}>
-                            {t("navTvShows", lang)} Catalog
+                            {t('navTvShows', lang)} Catalog
                         </h2>
                         <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', marginTop: '4px' }}>
                             Stream episodic series, limited documentaries, and serialized dramas.
@@ -82,23 +61,23 @@ export default function TVShows(props) {
                 <FilterBar showMediaType={false} />
 
                 {/* Loading Skeleton */}
-                {status === 'loading' && tvShows.length === 0 && (
+                {status === 'loading' && !isLoadingMore && (
                     <MovieSkeleton count={8} />
                 )}
 
                 {/* API Error State */}
-                {status === 'failed' && tvShows.length === 0 && (
+                {status === 'failed' && (
                     <ErrorMessage
-                        message={error || "Failed to load TV shows."}
+                        message={error || 'Failed to load TV shows.'}
                         onRetry={() => dispatch(fetchTVShowsList({ page: 1, append: false }))}
                     />
                 )}
 
                 {/* TV Shows Grid or Empty State */}
-                {status !== 'loading' && tvShows.length === 0 ? (
+                {status !== 'loading' && status !== 'failed' && tvShows.length === 0 ? (
                     <div className="empty-search-box" style={{ margin: '40px auto', textAlign: 'center' }}>
-                        <div className="empty-search-icon" style={{ fontSize: '3.5rem', marginBottom: '16px' }}>📺</div>
-                        <h3 style={{ fontSize: '1.5rem', marginBottom: '10px', color: 'var(--text-primary)' }}>NO TV SHOWS FOUND</h3>
+                        <div className="empty-search-icon" style={{ fontSize: '3.5rem', marginBottom: '16px' }} aria-hidden="true">📺</div>
+                        <h3 style={{ fontSize: '1.5rem', marginBottom: '10px', color: 'var(--text-primary)' }}>NO RESULTS FOUND</h3>
                         <p style={{ color: 'var(--text-secondary)', maxWidth: '500px', margin: '0 auto 24px', lineHeight: 1.6 }}>
                             No TV shows matched your active filter criteria. Try selecting another genre or resetting filters.
                         </p>
@@ -108,22 +87,17 @@ export default function TVShows(props) {
                             onClick={() => dispatch(resetFilters())}
                             style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}
                         >
-                            <span>↺</span> <span>Reset Filters</span>
+                            <span aria-hidden="true">↺</span> <span>Reset Filters</span>
                         </button>
                     </div>
                 ) : (
-                    <div className="search-grid">
-                        {tvShows.map((show) => (
-                            <MovieCard
-                                key={show.id}
-                                movie={show}
-                                userRating={userRatings ? userRatings[show.id] : null}
-                                onToggleList={onToggleList}
-                                onPlayTrailer={onPlayTrailer}
-                                lang={lang}
-                            />
-                        ))}
-                    </div>
+                    tvShows.length > 0 && (
+                        <div className="search-grid">
+                            {tvShows.map((show) => (
+                                <MovieCard key={show.id} movie={show} />
+                            ))}
+                        </div>
+                    )
                 )}
 
                 {/* Pagination: Load More Button */}
@@ -137,7 +111,7 @@ export default function TVShows(props) {
                             onClick={handleLoadMore}
                             style={{ minWidth: '200px' }}
                         >
-                            <span>＋</span> <span>Load More TV Shows</span>
+                            <span aria-hidden="true">＋</span> <span>Load More TV Shows</span>
                         </Button>
                     </div>
                 )}

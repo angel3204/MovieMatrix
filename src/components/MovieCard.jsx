@@ -1,21 +1,23 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useSelector, useDispatch } from 'react-redux';
 import { selectMyList, toggleMyList } from '../store/movieSlice';
-import { showToast } from '../store/uiSlice';
+import { selectUserRatings } from '../store/ratingsSlice';
+import { openTrailer, showToast } from '../store/uiSlice';
+import { useLang } from '../context/LanguageContext';
 import { t } from '../data/translations';
 
 function highlightMatch(text, query) {
-    if (!text) return "";
-    const cleanQuery = query ? query.trim() : "";
+    if (!text) return '';
+    const cleanQuery = query ? query.trim() : '';
     if (!cleanQuery) return text;
 
-    const escapedQuery = cleanQuery.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    const regex = new RegExp(`(${escapedQuery})`, "gi");
+    const escapedQuery = cleanQuery.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const regex = new RegExp(`(${escapedQuery})`, 'gi');
     const parts = text.split(regex);
 
     return parts.map((part, index) =>
-        regex.test(part) ? (
+        part.toLowerCase() === cleanQuery.toLowerCase() ? (
             <mark key={index} className="search-highlight">
                 {part}
             </mark>
@@ -28,46 +30,46 @@ function highlightMatch(text, query) {
 export default function MovieCard({
     movie,
     rankNumber = null,
-    searchQuery = "",
-    isInList: propIsInList = undefined,
-    userRating = null,
-    onToggleList,
-    onSelectMovie,
-    onPlayTrailer,
-    lang = "en"
+    searchQuery = '',
+    onSelectMovie
 }) {
     const navigate = useNavigate();
     const dispatch = useDispatch();
-    const reduxMyList = useSelector(selectMyList);
+    const { lang } = useLang();
+
+    const myList = useSelector(selectMyList);
+    const userRatings = useSelector(selectUserRatings);
+    const [justAdded, setJustAdded] = useState(false);
 
     if (!movie) return null;
 
-    const isInList = propIsInList !== undefined ? propIsInList : reduxMyList.includes(movie.id);
+    const isInList = myList.includes(movie.id);
+    const userRating = userRatings ? userRatings[String(movie.id)] : null;
 
     let badgeElement = null;
     if (movie.isNew) {
-        badgeElement = <span className="card-status-badge badge-new">{t("newBadge", lang)}</span>;
+        badgeElement = <span className="card-status-badge badge-new">{t('newBadge', lang)}</span>;
     } else if (movie.isPopular) {
-        badgeElement = <span className="card-status-badge badge-trending">{t("trendingBadge", lang)}</span>;
+        badgeElement = <span className="card-status-badge badge-trending">{t('trendingBadge', lang)}</span>;
     } else if (movie.defaultRating && movie.defaultRating >= 8.8) {
-        badgeElement = <span className="card-status-badge badge-highly-rated">{t("highlyRated", lang)}</span>;
-    } else if (movie.type === "tv") {
+        badgeElement = <span className="card-status-badge badge-highly-rated">{t('highlyRated', lang)}</span>;
+    } else if (movie.type === 'tv') {
         badgeElement = <span className="card-status-badge badge-tv-season">{movie.duration || 'TV'}</span>;
     }
 
     const userRatingBadge = userRating ? (
         <span
             className="card-user-rating-badge"
-            title={`${t("yourRating", lang)}: ${userRating}/10`}
+            title={`${t('yourRating', lang)}: ${userRating}/10`}
         >
             ★ {userRating}/10
         </span>
     ) : null;
 
     const defaultRatingText = movie.defaultRating ? `⭐ ${movie.defaultRating}/10` : '⭐ 8.5/10';
-    const addListTitle = t("addToMyList", lang);
-    const removeListTitle = t("removeFromMyList", lang);
-    const typeLabelText = movie.type === "tv" ? t("filterTvShow", lang) : t("filterMovie", lang);
+    const addListTitle = t('addToMyList', lang);
+    const removeListTitle = t('removeFromMyList', lang);
+    const typeLabelText = movie.type === 'tv' ? t('filterTvShow', lang) : t('filterMovie', lang);
 
     const formattedRank = rankNumber
         ? (rankNumber < 10 ? `0${rankNumber}` : `${rankNumber}`)
@@ -81,8 +83,6 @@ export default function MovieCard({
         }
     };
 
-    const [justAdded, setJustAdded] = React.useState(false);
-
     const handleBookmarkClick = (e) => {
         e.stopPropagation();
         const willBeAdded = !isInList;
@@ -91,16 +91,20 @@ export default function MovieCard({
         if (willBeAdded) {
             setJustAdded(true);
             setTimeout(() => setJustAdded(false), 2000);
-            dispatch(showToast({ message: `✓ ${t("addedToMyListMsg", lang)}`, type: 'success' }));
+            dispatch(showToast({ message: `✓ ${t('addedToMyListMsg', lang)}`, type: 'success' }));
         } else {
             setJustAdded(false);
-            dispatch(showToast({ message: `✓ ${t("removedFromMyListMsg", lang)}`, type: 'warning' }));
+            dispatch(showToast({ message: `✓ ${t('removedFromMyListMsg', lang)}`, type: 'warning' }));
         }
-        if (onToggleList) onToggleList(movie.id);
+    };
+
+    const handlePlayTrailer = (e) => {
+        e.stopPropagation();
+        dispatch(openTrailer(movie));
     };
 
     return (
-        <div
+        <article
             className={`movie-card ${rankNumber ? 'top10-card' : ''}`}
             data-id={movie.id}
             onClick={handleCardClick}
@@ -116,7 +120,7 @@ export default function MovieCard({
             <div className="poster-container">
                 <img
                     src={movie.thumb}
-                    alt={movie.title}
+                    alt={`${movie.title} poster`}
                     className="poster"
                     loading="lazy"
                     onError={(e) => {
@@ -148,13 +152,9 @@ export default function MovieCard({
                         className="play-center-btn"
                         title="Watch Trailer"
                         aria-label={`Watch trailer for ${movie.title}`}
-                        onClick={(e) => {
-                            e.stopPropagation();
-                            if (onPlayTrailer) onPlayTrailer(movie);
-                            else handleCardClick();
-                        }}
+                        onClick={handlePlayTrailer}
                     >
-                        <span className="play-icon">▶</span>
+                        <span className="play-icon" aria-hidden="true">▶</span>
                         <span className="play-label">Trailer</span>
                     </button>
 
@@ -172,6 +172,6 @@ export default function MovieCard({
                     </div>
                 </div>
             </div>
-        </div>
+        </article>
     );
 }

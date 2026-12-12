@@ -1,77 +1,81 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useSelector, useDispatch } from 'react-redux';
+import { selectAllMedia, selectMyList, toggleMyList } from '../store/movieSlice';
+import { openTrailer, showToast } from '../store/uiSlice';
+import { useLang } from '../context/LanguageContext';
+import { tabConfigs } from '../data/catalogData';
 import { t } from '../data/translations';
 
-export default function HeroBanner({
-    currentTab = "home",
-    catalogData = [],
-    tabConfigs = {},
-    myList = [],
-    onToggleList,
-    onSelectMovie,
-    onPlayTrailer,
-    onToast,
-    lang = "en"
-}) {
-    const slideshowItems = React.useMemo(() => {
-        return catalogData.filter(i =>
-            ["matrix-awakens", "cyber-heist", "neon-skies", "stranger-code", "zero-gravity"].includes(i.id)
-        );
+const SLIDESHOW_IDS = ['matrix-awakens', 'cyber-heist', 'neon-skies', 'stranger-code', 'zero-gravity'];
+
+export default function HeroBanner({ currentTab = 'home' }) {
+    const navigate = useNavigate();
+    const dispatch = useDispatch();
+    const { lang } = useLang();
+
+    const catalogData = useSelector(selectAllMedia);
+    const myList = useSelector(selectMyList);
+
+    const slideshowItems = useMemo(() => {
+        return catalogData.filter(i => SLIDESHOW_IDS.includes(i.id));
     }, [catalogData]);
 
     const [currentIndex, setCurrentIndex] = useState(0);
     const [isPlaying, setIsPlaying] = useState(true);
-    const [activeLayer, setActiveLayer] = useState("a");
+    const [activeLayer, setActiveLayer] = useState('a');
     const [layerImages, setLayerImages] = useState({ a: '', b: '' });
     const [progressPct, setProgressPct] = useState(0);
+    const [justAdded, setJustAdded] = useState(false);
 
     const canvasRef = useRef(null);
     const timerRef = useRef(null);
     const progressTimerRef = useRef(null);
 
-    // Get current item based on tab
-    const currentItem = React.useMemo(() => {
-        if (currentTab === "home") {
+    // Get current featured item based on active page tab
+    const currentItem = useMemo(() => {
+        if (currentTab === 'home') {
             return slideshowItems[currentIndex] || catalogData[0];
         }
         const config = tabConfigs[currentTab];
-        const itemId = config ? config.heroItemId : "matrix-awakens";
+        const itemId = config ? config.heroItemId : 'matrix-awakens';
         return catalogData.find(i => i.id === itemId) || catalogData[0];
-    }, [currentTab, currentIndex, slideshowItems, catalogData, tabConfigs]);
+    }, [currentTab, currentIndex, slideshowItems, catalogData]);
 
-    // Badge text
-    const badgeText = React.useMemo(() => {
-        if (!currentItem) return "";
-        if (currentTab === "home") {
-            if (currentItem.id === "matrix-awakens") return t("trendingToday", lang);
-            if (currentItem.id === "cyber-heist") return t("blockbusterCinema", lang);
-            if (currentItem.id === "neon-skies") return t("popularTvSeries", lang);
-            if (currentItem.id === "stranger-code") return t("newRelease", lang);
-            return currentItem.type === "tv" ? t("featuredTv", lang) : t("featuredMovie", lang);
+    const badgeText = useMemo(() => {
+        if (!currentItem) return '';
+        if (currentTab === 'home') {
+            if (currentItem.id === 'matrix-awakens') return t('trendingToday', lang);
+            if (currentItem.id === 'cyber-heist') return t('blockbusterCinema', lang);
+            if (currentItem.id === 'neon-skies') return t('popularTvSeries', lang);
+            if (currentItem.id === 'stranger-code') return t('newRelease', lang);
+            return currentItem.type === 'tv' ? t('featuredTv', lang) : t('featuredMovie', lang);
         }
         const config = tabConfigs[currentTab];
         if (config && config.heroBadgeKey) {
             return t(config.heroBadgeKey, lang);
         }
-        return config ? config.heroBadge : "";
-    }, [currentItem, currentTab, tabConfigs, lang]);
+        return config ? config.heroBadge : '';
+    }, [currentItem, currentTab, lang]);
 
-    // Handle background layer swap
+    // Cross-fade background image layers when featured item changes
     useEffect(() => {
         if (!currentItem) return;
         const bgUrl = currentItem.bgImage || currentItem.thumb || '/assets/matrix_awakens.jpg';
 
-        if (activeLayer === "a") {
-            setLayerImages(prev => ({ ...prev, b: bgUrl }));
-            setActiveLayer("b");
-        } else {
+        setActiveLayer(prevLayer => {
+            if (prevLayer === 'a') {
+                setLayerImages(prev => ({ ...prev, b: bgUrl }));
+                return 'b';
+            }
             setLayerImages(prev => ({ ...prev, a: bgUrl }));
-            setActiveLayer("a");
-        }
+            return 'a';
+        });
     }, [currentItem]);
 
     // Slideshow automation for Home tab
     useEffect(() => {
-        if (currentTab !== "home" || !isPlaying || slideshowItems.length === 0) {
+        if (currentTab !== 'home' || !isPlaying || slideshowItems.length === 0) {
             clearInterval(progressTimerRef.current);
             clearTimeout(timerRef.current);
             setProgressPct(0);
@@ -107,7 +111,9 @@ export default function HeroBanner({
         const canvas = canvasRef.current;
         if (!canvas || !canvas.parentElement) return;
 
-        const ctx = canvas.getContext("2d");
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return;
+
         let animationFrameId;
         let width = (canvas.width = canvas.parentElement.clientWidth);
         let height = (canvas.height = canvas.parentElement.clientHeight);
@@ -117,7 +123,7 @@ export default function HeroBanner({
             width = canvas.width = canvas.parentElement.clientWidth;
             height = canvas.height = canvas.parentElement.clientHeight;
         };
-        window.addEventListener("resize", handleResize);
+        window.addEventListener('resize', handleResize);
 
         const numParticles = 40;
         const particles = [];
@@ -173,7 +179,7 @@ export default function HeroBanner({
         animate();
 
         return () => {
-            window.removeEventListener("resize", handleResize);
+            window.removeEventListener('resize', handleResize);
             cancelAnimationFrame(animationFrameId);
         };
     }, []);
@@ -181,9 +187,10 @@ export default function HeroBanner({
     const toggleSlideshow = () => {
         setIsPlaying(prev => {
             const next = !prev;
-            if (onToast) {
-                onToast(next ? t("slideshowResumed", lang) : t("slideshowPaused", lang), "info");
-            }
+            dispatch(showToast({
+                message: next ? t('slideshowResumed', lang) : t('slideshowPaused', lang),
+                type: 'info'
+            }));
             return next;
         });
     };
@@ -202,25 +209,20 @@ export default function HeroBanner({
 
     const isInList = myList.includes(currentItem.id);
     const genresFormatted = currentItem.genre
-        ? currentItem.genre.split(", ").join(" • ")
-        : "Sci-Fi • Action";
-
-    const [justAdded, setJustAdded] = useState(false);
+        ? currentItem.genre.split(', ').join(' • ')
+        : 'Sci-Fi • Action';
 
     const handleMyListClick = () => {
-        if (!currentItem) return;
         const willBeAdded = !isInList;
-        if (onToggleList) {
-            onToggleList(currentItem.id);
-        }
+        dispatch(toggleMyList(currentItem.id));
 
         if (willBeAdded) {
             setJustAdded(true);
             setTimeout(() => setJustAdded(false), 2000);
-            if (onToast) onToast(`✓ ${t("addedToMyListMsg", lang)}`, 'success');
+            dispatch(showToast({ message: `✓ ${t('addedToMyListMsg', lang)}`, type: 'success' }));
         } else {
             setJustAdded(false);
-            if (onToast) onToast(`✓ ${t("removedFromMyListMsg", lang)}`, 'warning');
+            dispatch(showToast({ message: `✓ ${t('removedFromMyListMsg', lang)}`, type: 'warning' }));
         }
     };
 
@@ -229,37 +231,38 @@ export default function HeroBanner({
             className="hero"
             id="hero-banner"
             onMouseEnter={() => {
-                if (currentTab === "home" && isPlaying) {
+                if (currentTab === 'home' && isPlaying) {
                     clearInterval(progressTimerRef.current);
                     clearTimeout(timerRef.current);
                 }
             }}
             onMouseLeave={() => {
-                if (currentTab === "home" && isPlaying) {
+                if (currentTab === 'home' && isPlaying) {
                     setCurrentIndex(prev => prev);
                 }
             }}
         >
-            <div className="hero-bg-wrapper">
+            <div className="hero-bg-wrapper" aria-hidden="true">
                 <div
-                    className={`hero-bg-layer layer-a ${activeLayer === "a" ? "active" : ""}`}
+                    className={`hero-bg-layer layer-a ${activeLayer === 'a' ? 'active' : ''}`}
                     id="hero-bg-a"
                     style={{ backgroundImage: layerImages.a ? `url('${layerImages.a}')` : undefined }}
                 />
                 <div
-                    className={`hero-bg-layer layer-b ${activeLayer === "b" ? "active" : ""}`}
+                    className={`hero-bg-layer layer-b ${activeLayer === 'b' ? 'active' : ''}`}
                     id="hero-bg-b"
                     style={{ backgroundImage: layerImages.b ? `url('${layerImages.b}')` : undefined }}
                 />
             </div>
 
-            <canvas id="hero-particles-canvas" ref={canvasRef} className="hero-canvas" />
+            <canvas id="hero-particles-canvas" ref={canvasRef} className="hero-canvas" aria-hidden="true" />
 
-            <div className="hero-overlay" />
+            <div className="hero-overlay" aria-hidden="true" />
 
-            {currentTab === "home" && (
+            {currentTab === 'home' && (
                 <>
                     <button
+                        type="button"
                         className="carousel-arrow prev-arrow"
                         id="hero-prev-btn"
                         aria-label="Previous Slide"
@@ -268,6 +271,7 @@ export default function HeroBanner({
                         ‹
                     </button>
                     <button
+                        type="button"
                         className="carousel-arrow next-arrow"
                         id="hero-next-btn"
                         aria-label="Next Slide"
@@ -300,17 +304,17 @@ export default function HeroBanner({
                         className="play-btn"
                         id="hero-play-btn"
                         type="button"
-                        onClick={() => onPlayTrailer && onPlayTrailer(currentItem)}
+                        onClick={() => dispatch(openTrailer(currentItem))}
                     >
-                        ▶ {t("watchTrailer", lang)}
+                        ▶ {t('watchTrailer', lang)}
                     </button>
                     <button
                         className="info-btn"
                         id="hero-info-btn"
                         type="button"
-                        onClick={() => onSelectMovie && onSelectMovie(currentItem)}
+                        onClick={() => navigate(`/movie/${currentItem.id}`)}
                     >
-                        ⓘ <span>{t("moreInfo", lang)}</span>
+                        ⓘ <span>{t('moreInfo', lang)}</span>
                     </button>
                     <button
                         className={`mylist-btn ${isInList || justAdded ? 'added' : ''}`}
@@ -318,48 +322,56 @@ export default function HeroBanner({
                         type="button"
                         onClick={handleMyListClick}
                     >
-                        {justAdded ? `✓ Added` : isInList ? `✓ ${t("inMyList", lang)}` : `＋ ${t("addToMyList", lang)}`}
+                        {justAdded ? '✓ Added' : isInList ? `✓ ${t('inMyList', lang)}` : `＋ ${t('addToMyList', lang)}`}
                     </button>
                 </div>
             </div>
 
-            <div
+            <button
+                type="button"
                 className="hero-scroll-indicator"
                 id="hero-scroll-indicator"
+                aria-label="Scroll to explore titles"
                 onClick={() => {
-                    const el = document.getElementById("main-content");
+                    const el = document.getElementById('content-rows-container') || document.getElementById('main-content');
                     if (el) el.scrollIntoView({ behavior: 'smooth' });
                 }}
+                style={{ background: 'none', border: 'none' }}
             >
                 <span className="scroll-text">EXPLORE TITLES</span>
-                <div className="scroll-arrow-icon" />
-            </div>
+                <div className="scroll-arrow-icon" aria-hidden="true" />
+            </button>
 
-            {currentTab === "home" && (
+            {currentTab === 'home' && (
                 <div className="hero-carousel-controls">
                     <button
+                        type="button"
                         className="slideshow-toggle-btn"
                         id="slideshow-toggle-btn"
                         title="Pause/Play Slideshow"
+                        aria-label={isPlaying ? 'Pause slideshow' : 'Play slideshow'}
                         onClick={toggleSlideshow}
                     >
-                        <span id="slideshow-icon">{isPlaying ? "⏸" : "▶"}</span>
+                        <span id="slideshow-icon">{isPlaying ? '⏸' : '▶'}</span>
                     </button>
                     <div className="hero-dots" id="hero-dots-container">
                         {slideshowItems.map((item, idx) => (
-                            <div
+                            <button
                                 key={item.id}
-                                className={`hero-dot ${idx === currentIndex ? "active" : ""}`}
+                                type="button"
+                                className={`hero-dot ${idx === currentIndex ? 'active' : ''}`}
                                 title={item.title}
+                                aria-label={`Go to slide ${idx + 1}: ${item.title}`}
                                 onClick={() => setCurrentIndex(idx)}
+                                style={{ border: 'none', padding: 0 }}
                             />
                         ))}
                     </div>
                 </div>
             )}
 
-            {currentTab === "home" && (
-                <div className="carousel-progress-bar">
+            {currentTab === 'home' && (
+                <div className="carousel-progress-bar" aria-hidden="true">
                     <div
                         className="progress-fill"
                         id="carousel-progress-fill"
