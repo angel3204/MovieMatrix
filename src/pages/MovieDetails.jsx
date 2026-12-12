@@ -14,6 +14,7 @@ import { useLang } from '../context/LanguageContext';
 import { t } from '../data/translations';
 import Tabs from '../components/Tabs';
 import ErrorMessage from '../components/ErrorMessage';
+import MovieSkeleton from '../components/MovieSkeleton';
 
 const TABS_CONFIG = [
     { id: 'overview', label: 'Overview', icon: '📖' },
@@ -55,12 +56,10 @@ export default function MovieDetails() {
     if (detailsStatus === 'loading' && !movie) {
         return (
             <div style={{ padding: '100px 4%', textAlign: 'center', minHeight: '60vh' }}>
-                <div className="loader-progress-ring" style={{ margin: '0 auto 20px', width: '40px', height: '40px' }}>
-                    <div className="loader-bar-fill"></div>
-                </div>
-                <h2 style={{ color: 'var(--text-primary)', fontSize: '1.4rem' }}>
+                <h2 style={{ color: 'var(--text-primary)', fontSize: '1.4rem', marginBottom: '24px' }}>
                     Loading movie details...
                 </h2>
+                <MovieSkeleton count={4} />
             </div>
         );
     }

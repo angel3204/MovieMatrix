@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef, useCallback } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 import {
     fetchTVShowsList,
@@ -23,6 +23,9 @@ export default function TVShows() {
     const { page, hasMore, status, error } = useSelector(selectTVPagination);
     const [isLoadingMore, setIsLoadingMore] = useState(false);
 
+    const sentinelRef = useRef(null);
+    const isFetchingRef = useRef(false);
+
     useEffect(() => {
         const promise = dispatch(fetchTVShowsList({ page: 1, append: false }));
         return () => {
@@ -30,11 +33,36 @@ export default function TVShows() {
         };
     }, [dispatch]);
 
-    const handleLoadMore = async () => {
+    const handleLoadMore = useCallback(async () => {
+        if (isFetchingRef.current || !hasMore) return;
+        isFetchingRef.current = true;
         setIsLoadingMore(true);
-        await dispatch(fetchTVShowsList({ page: page + 1, append: true }));
-        setIsLoadingMore(false);
-    };
+        try {
+            await dispatch(fetchTVShowsList({ page: page + 1, append: true }));
+        } finally {
+            isFetchingRef.current = false;
+            setIsLoadingMore(false);
+        }
+    }, [dispatch, page, hasMore]);
+
+    // Infinite scroll via IntersectionObserver when sentinel enters viewport
+    useEffect(() => {
+        if (typeof IntersectionObserver === 'undefined') return undefined;
+        const target = sentinelRef.current;
+        if (!target || !hasMore || status !== 'succeeded') return undefined;
+
+        const observer = new IntersectionObserver(
+            (entries) => {
+                if (entries[0]?.isIntersecting) {
+                    handleLoadMore();
+                }
+            },
+            { rootMargin: '200px' }
+        );
+
+        observer.observe(target);
+        return () => observer.disconnect();
+    }, [hasMore, status, handleLoadMore]);
 
     return (
         <div className="page-tvshows">
@@ -77,7 +105,7 @@ export default function TVShows() {
                 {status !== 'loading' && status !== 'failed' && tvShows.length === 0 ? (
                     <div className="empty-search-box" style={{ margin: '40px auto', textAlign: 'center' }}>
                         <div className="empty-search-icon" style={{ fontSize: '3.5rem', marginBottom: '16px' }} aria-hidden="true">📺</div>
-                        <h3 style={{ fontSize: '1.5rem', marginBottom: '10px', color: 'var(--text-primary)' }}>NO RESULTS FOUND</h3>
+                        <h3 style={{ fontSize: '1.5rem', marginBottom: '10px', color: 'var(--text-primary)' }}>No results found</h3>
                         <p style={{ color: 'var(--text-secondary)', maxWidth: '500px', margin: '0 auto 24px', lineHeight: 1.6 }}>
                             No TV shows matched your active filter criteria. Try selecting another genre or resetting filters.
                         </p>
@@ -100,9 +128,9 @@ export default function TVShows() {
                     )
                 )}
 
-                {/* Pagination: Load More Button */}
+                {/* Pagination: IntersectionObserver Sentinel + Load More Button */}
                 {hasMore && tvShows.length > 0 && (
-                    <div style={{ textAlign: 'center', marginTop: '40px' }}>
+                    <div ref={sentinelRef} style={{ textAlign: 'center', marginTop: '40px' }}>
                         <Button
                             variant="primary"
                             size="lg"

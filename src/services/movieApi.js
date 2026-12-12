@@ -5,8 +5,7 @@ const TMDB_BASE_URL = 'https://api.themoviedb.org/3';
 const IMAGE_BASE_URL = 'https://image.tmdb.org/t/p/w500';
 const BACKDROP_BASE_URL = 'https://image.tmdb.org/t/p/original';
 
-// Read API key from Vite environment variables (never hardcoded)
-const API_KEY = import.meta.env.VITE_TMDB_API_KEY || '';
+const getApiKey = () => import.meta.env.VITE_TMDB_API_KEY || '';
 
 // Known genre ID to Name mapping for TMDB
 export const TMDB_GENRE_MAP = {
@@ -21,6 +20,69 @@ export const TMDB_GENRE_MAP = {
 
 const GENRE_MAP = TMDB_GENRE_MAP;
 
+function createAbortError() {
+    const err = new Error('The operation was aborted.');
+    err.name = 'AbortError';
+    return err;
+}
+
+function waitWithAbort(ms, signal) {
+    return new Promise((resolve, reject) => {
+        if (signal?.aborted) {
+            reject(createAbortError());
+            return;
+        }
+        const timer = setTimeout(() => {
+            if (signal) signal.removeEventListener('abort', onAbort);
+            resolve();
+        }, ms);
+        const onAbort = () => {
+            clearTimeout(timer);
+            reject(createAbortError());
+        };
+        if (signal) {
+            signal.addEventListener('abort', onAbort, { once: true });
+        }
+    });
+}
+
+/**
+ * Fetch wrapper with non-OK HTTP error handling, retry on network errors (max 2 retries),
+ * and AbortController signal support.
+ */
+export async function fetchWithRetry(url, { signal, retries = 2, retryDelay = 300 } = {}) {
+    let lastError;
+
+    for (let attempt = 0; attempt <= retries; attempt++) {
+        if (signal?.aborted) {
+            throw createAbortError();
+        }
+
+        try {
+            const response = await fetch(url, signal ? { signal } : undefined);
+            if (!response.ok) {
+                const httpError = new Error(`TMDB API request failed with status: ${response.status}`);
+                httpError.status = response.status;
+                httpError.isHttpError = true;
+                throw httpError;
+            }
+            return await response.json();
+        } catch (err) {
+            if (err.name === 'AbortError' || signal?.aborted) {
+                throw createAbortError();
+            }
+            lastError = err;
+            // Do not retry non-OK HTTP responses; only retry transient network failures
+            if (err.isHttpError || attempt === retries) {
+                throw err;
+            }
+            await waitWithAbort(retryDelay * (attempt + 1), signal);
+        }
+    }
+
+    throw lastError;
+}
+
 /**
  * Standardize TMDB movie/show into consistent Movie Matrix item schema
  */
@@ -33,7 +95,6 @@ export function formatTMDBItem(item, defaultType = 'movie') {
     const releaseDate = item.release_date || item.first_air_date || '';
     const year = releaseDate ? releaseDate.slice(0, 4) : '2024';
 
-    // Poster and Backdrop paths with high quality fallback
     const thumb = item.poster_path
         ? `${IMAGE_BASE_URL}${item.poster_path}`
         : '/assets/matrix_awakens.jpg';
@@ -42,7 +103,6 @@ export function formatTMDBItem(item, defaultType = 'movie') {
         ? `${BACKDROP_BASE_URL}${item.backdrop_path}`
         : thumb;
 
-    // Genres calculation from genre_ids or genre objects
     let genreString = '';
     if (Array.isArray(item.genres) && item.genres.length > 0) {
         genreString = item.genres.map(g => (typeof g === 'object' ? g.name : g)).filter(Boolean).join(', ');
@@ -53,12 +113,10 @@ export function formatTMDBItem(item, defaultType = 'movie') {
         genreString = isTV ? 'Sci-Fi, Drama' : 'Action, Sci-Fi';
     }
 
-    // Default rating & match percentage
     const voteAvg = typeof item.vote_average === 'number' ? item.vote_average : 8.2;
     const defaultRating = Math.round(voteAvg * 10) / 10;
     const match = `${Math.min(99, Math.max(75, Math.round(voteAvg * 10)))}% Match`;
 
-    // Runtime / Duration
     let duration = isTV ? 'Series' : '2h 10m';
     if (item.runtime) {
         const hrs = Math.floor(item.runtime / 60);
@@ -68,14 +126,12 @@ export function formatTMDBItem(item, defaultType = 'movie') {
         duration = `${item.number_of_seasons} Season${item.number_of_seasons > 1 ? 's' : ''}`;
     }
 
-    // Cast members
     let castString = 'Movie Matrix Ensemble';
     if (item.credits && Array.isArray(item.credits.cast) && item.credits.cast.length > 0) {
         castString = item.credits.cast.slice(0, 4).map(c => c.name).join(', ');
     }
 
-    // YouTube trailer key
-    let youtubeId = '9ix7TUGVYIo'; // Matrix trailer fallback
+    let youtubeId = '9ix7TUGVYIo';
     if (item.videos && Array.isArray(item.videos.results)) {
         const trailer = item.videos.results.find(v => v.site === 'YouTube' && (v.type === 'Trailer' || v.type === 'Teaser'));
         if (trailer && trailer.key) {
@@ -108,65 +164,61 @@ export function formatTMDBItem(item, defaultType = 'movie') {
 }
 
 /**
- * Generic API Fetcher with error handling and fallback
+ * Generic TMDB API Fetcher using fetchWithRetry
  */
-async function fetchFromTMDB(endpoint, params = {}) {
-    if (!API_KEY) {
-        throw new Error("No TMDB API key configured.");
+async function fetchFromTMDB(endpoint, params = {}, { signal } = {}) {
+    const apiKey = getApiKey();
+    if (!apiKey) {
+        const noKeyError = new Error('No TMDB API key configured.');
+        noKeyError.isMissingKey = true;
+        throw noKeyError;
     }
 
     const queryParams = new URLSearchParams({
-        api_key: API_KEY,
+        api_key: apiKey,
         language: 'en-US',
         ...params
     });
 
     const url = `${TMDB_BASE_URL}${endpoint}?${queryParams.toString()}`;
-
-    const response = await fetch(url);
-    if (!response.ok) {
-        throw new Error(`TMDB API request failed with status: ${response.status}`);
-    }
-
-    return await response.json();
+    return await fetchWithRetry(url, { signal });
 }
 
 // 1. Trending Movies
-export async function getTrendingMovies(page = 1) {
+export async function getTrendingMovies(page = 1, { signal } = {}) {
     try {
-        const data = await fetchFromTMDB('/trending/movie/week', { page });
+        const data = await fetchFromTMDB('/trending/movie/week', { page }, { signal });
         const items = (data.results || []).map(item => formatTMDBItem(item, 'movie'));
         return {
             results: items,
             page: data.page || page,
             totalPages: data.total_pages || 1
         };
-    } catch {
-        // Fallback to local catalog
-        const filtered = catalogData.filter(i => i.categories?.includes('trending') || i.isPopular);
-        return {
-            results: filtered,
-            page,
-            totalPages: 1
-        };
+    } catch (err) {
+        if (err.name === 'AbortError') throw err;
+        if (err.isMissingKey) {
+            const filtered = catalogData.filter(i => i.categories?.includes('trending') || i.isPopular);
+            return { results: filtered, page, totalPages: 1 };
+        }
+        throw err;
     }
 }
 
-// 2. Popular Movies (enriched with top rated titles on page 1 for full genre representation)
-export async function getPopularMovies(page = 1) {
+// 2. Popular Movies (enriched with top rated titles on page 1 for genre variety)
+export async function getPopularMovies(page = 1, { signal } = {}) {
     try {
-        const data = await fetchFromTMDB('/movie/popular', { page });
+        const data = await fetchFromTMDB('/movie/popular', { page }, { signal });
         let items = (data.results || []).map(item => formatTMDBItem(item, 'movie'));
 
         if (page === 1) {
             try {
-                const topRatedData = await fetchFromTMDB('/movie/top_rated', { page: 1 });
+                const topRatedData = await fetchFromTMDB('/movie/top_rated', { page: 1 }, { signal });
                 const topRatedItems = (topRatedData.results || []).map(item => formatTMDBItem(item, 'movie'));
                 const existingIds = new Set(items.map(m => m.id));
                 const supplementary = topRatedItems.filter(m => !existingIds.has(m.id));
                 items = [...items, ...supplementary];
-            } catch {
-                // Keep popular items if top_rated fails
+            } catch (subErr) {
+                if (subErr.name === 'AbortError') throw subErr;
             }
         }
 
@@ -175,104 +227,108 @@ export async function getPopularMovies(page = 1) {
             page: data.page || page,
             totalPages: data.total_pages || 1
         };
-    } catch {
-        const filtered = catalogData.filter(i => i.type === 'movie');
-        return {
-            results: filtered,
-            page,
-            totalPages: 1
-        };
+    } catch (err) {
+        if (err.name === 'AbortError') throw err;
+        if (err.isMissingKey) {
+            const filtered = catalogData.filter(i => i.type === 'movie');
+            return { results: filtered, page, totalPages: 1 };
+        }
+        throw err;
     }
 }
 
 // 3. Top Rated Movies
-export async function getTopRatedMovies(page = 1) {
+export async function getTopRatedMovies(page = 1, { signal } = {}) {
     try {
-        const data = await fetchFromTMDB('/movie/top_rated', { page });
+        const data = await fetchFromTMDB('/movie/top_rated', { page }, { signal });
         const items = (data.results || []).map(item => formatTMDBItem(item, 'movie'));
         return {
             results: items,
             page: data.page || page,
             totalPages: data.total_pages || 1
         };
-    } catch {
-        const filtered = catalogData.filter(i => (i.defaultRating || 0) >= 8.5);
-        return {
-            results: filtered,
-            page,
-            totalPages: 1
-        };
+    } catch (err) {
+        if (err.name === 'AbortError') throw err;
+        if (err.isMissingKey) {
+            const filtered = catalogData.filter(i => (i.defaultRating || 0) >= 8.5);
+            return { results: filtered, page, totalPages: 1 };
+        }
+        throw err;
     }
 }
 
 // 4. Upcoming Movies
-export async function getUpcomingMovies(page = 1) {
+export async function getUpcomingMovies(page = 1, { signal } = {}) {
     try {
-        const data = await fetchFromTMDB('/movie/upcoming', { page });
+        const data = await fetchFromTMDB('/movie/upcoming', { page }, { signal });
         const items = (data.results || []).map(item => formatTMDBItem(item, 'movie'));
         return {
             results: items,
             page: data.page || page,
             totalPages: data.total_pages || 1
         };
-    } catch {
-        const filtered = catalogData.filter(i => i.isNew || i.year === '2024');
-        return {
-            results: filtered,
-            page,
-            totalPages: 1
-        };
+    } catch (err) {
+        if (err.name === 'AbortError') throw err;
+        if (err.isMissingKey) {
+            const filtered = catalogData.filter(i => i.isNew || i.year === '2024');
+            return { results: filtered, page, totalPages: 1 };
+        }
+        throw err;
     }
 }
 
 // 5. Popular TV Shows
-export async function getPopularTVShows(page = 1) {
+export async function getPopularTVShows(page = 1, { signal } = {}) {
     try {
-        const data = await fetchFromTMDB('/tv/popular', { page });
+        const data = await fetchFromTMDB('/tv/popular', { page }, { signal });
         const items = (data.results || []).map(item => formatTMDBItem(item, 'tv'));
         return {
             results: items,
             page: data.page || page,
             totalPages: data.total_pages || 1
         };
-    } catch {
-        const filtered = catalogData.filter(i => i.type === 'tv');
-        return {
-            results: filtered,
-            page,
-            totalPages: 1
-        };
+    } catch (err) {
+        if (err.name === 'AbortError') throw err;
+        if (err.isMissingKey) {
+            const filtered = catalogData.filter(i => i.type === 'tv');
+            return { results: filtered, page, totalPages: 1 };
+        }
+        throw err;
     }
 }
 
 // 6. Movie or Show Details with Credits and Videos
-export async function getMovieDetails(movieId, type = 'movie') {
-    // Check if movieId exists in local catalog first for instant demo speed
+export async function getMovieDetails(movieId, type = 'movie', { signal } = {}) {
     const localMatch = catalogData.find(m => String(m.id) === String(movieId));
+    // Local curated catalog IDs (non-numeric slugs) are resolved directly
+    if (localMatch && isNaN(Number(movieId))) {
+        return localMatch;
+    }
 
     try {
         const endpoint = type === 'tv' ? `/tv/${movieId}` : `/movie/${movieId}`;
         const data = await fetchFromTMDB(endpoint, {
             append_to_response: 'credits,videos'
-        });
+        }, { signal });
         return formatTMDBItem(data, type);
-    } catch {
+    } catch (err) {
+        if (err.name === 'AbortError') throw err;
         if (localMatch) return localMatch;
-        throw new Error(`Movie with ID "${movieId}" could not be loaded.`);
+        throw err;
     }
 }
 
 // 7. Search Movies and Shows
-export async function searchMovies(query, page = 1) {
+export async function searchMovies(query, page = 1, { signal } = {}) {
     if (!query || !query.trim()) {
-        return { results: [], page: 1, totalPages: 0 };
+        return { results: [], page: 1, totalPages: 0, totalResults: 0 };
     }
 
     try {
         const data = await fetchFromTMDB('/search/multi', {
             query: query.trim(),
             page
-        });
+        }, { signal });
         const items = (data.results || [])
             .filter(item => item.media_type === 'movie' || item.media_type === 'tv')
             .map(item => formatTMDBItem(item, item.media_type));
@@ -283,30 +339,34 @@ export async function searchMovies(query, page = 1) {
             totalPages: data.total_pages || 1,
             totalResults: data.total_results || items.length
         };
-    } catch {
-        // Fallback to local search
-        const clean = query.trim().toLowerCase();
-        const results = catalogData.filter(m =>
-            (m.title && m.title.toLowerCase().includes(clean)) ||
-            (m.description && m.description.toLowerCase().includes(clean)) ||
-            (m.cast && m.cast.toLowerCase().includes(clean)) ||
-            (m.genre && m.genre.toLowerCase().includes(clean))
-        );
-        return {
-            results,
-            page: 1,
-            totalPages: 1,
-            totalResults: results.length
-        };
+    } catch (err) {
+        if (err.name === 'AbortError') throw err;
+        if (err.isMissingKey) {
+            const clean = query.trim().toLowerCase();
+            const results = catalogData.filter(m =>
+                (m.title && m.title.toLowerCase().includes(clean)) ||
+                (m.description && m.description.toLowerCase().includes(clean)) ||
+                (m.cast && m.cast.toLowerCase().includes(clean)) ||
+                (m.genre && m.genre.toLowerCase().includes(clean))
+            );
+            return {
+                results,
+                page: 1,
+                totalPages: 1,
+                totalResults: results.length
+            };
+        }
+        throw err;
     }
 }
 
 // 8. Get Genres list
-export async function getGenres() {
+export async function getGenres({ signal } = {}) {
     try {
-        const data = await fetchFromTMDB('/genre/movie/list');
+        const data = await fetchFromTMDB('/genre/movie/list', {}, { signal });
         return data.genres || [];
-    } catch {
+    } catch (err) {
+        if (err.name === 'AbortError') throw err;
         return Object.entries(GENRE_MAP).map(([id, name]) => ({ id: Number(id), name }));
     }
 }
@@ -320,7 +380,7 @@ export const MOOD_DEFINITIONS = {
         tagline: 'Boost your spirits with laugh-out-loud comedies & heartwarming stories',
         gradient: 'linear-gradient(135deg, rgba(245, 158, 11, 0.25), rgba(234, 88, 12, 0.25))',
         color: '#f59e0b',
-        genres: [35, 10751, 16], // Comedy, Family, Animation
+        genres: [35, 10751, 16],
         subVibes: [
             { id: 'all', label: 'All Happy Vibes', genres: [35, 10751, 16] },
             { id: 'laugh', label: '😂 Laugh Out Loud', genres: [35] },
@@ -336,7 +396,7 @@ export const MOOD_DEFINITIONS = {
         tagline: 'Emotional tearjerkers, touching dramas & moving bittersweet tales',
         gradient: 'linear-gradient(135deg, rgba(59, 130, 246, 0.25), rgba(99, 102, 241, 0.25))',
         color: '#60a5fa',
-        genres: [18, 10749], // Drama, Romance
+        genres: [18, 10749],
         subVibes: [
             { id: 'all', label: 'All Melancholic Vibes', genres: [18, 10749] },
             { id: 'tearjerker', label: '😭 Pure Tearjerker', genres: [18] },
@@ -352,7 +412,7 @@ export const MOOD_DEFINITIONS = {
         tagline: 'High-adrenaline action, jaw-dropping spectacles & non-stop energy',
         gradient: 'linear-gradient(135deg, rgba(239, 68, 68, 0.25), rgba(244, 63, 94, 0.25))',
         color: '#f43f5e',
-        genres: [28, 878, 53], // Action, Sci-Fi, Thriller
+        genres: [28, 878, 53],
         subVibes: [
             { id: 'all', label: 'All High Energy', genres: [28, 878, 53] },
             { id: 'action', label: '💥 Pure Action', genres: [28] },
@@ -368,7 +428,7 @@ export const MOOD_DEFINITIONS = {
         tagline: 'Heartwarming romance, irresistible chemistry & swoon-worthy stories',
         gradient: 'linear-gradient(135deg, rgba(236, 72, 153, 0.25), rgba(217, 70, 239, 0.25))',
         color: '#ec4899',
-        genres: [10749, 35], // Romance, Comedy
+        genres: [10749, 35],
         subVibes: [
             { id: 'all', label: 'All Romantic Vibes', genres: [10749, 35] },
             { id: 'romcom', label: '🥰 Sweet Rom-Com', genres: [10749, 35] },
@@ -384,7 +444,7 @@ export const MOOD_DEFINITIONS = {
         tagline: 'Low-stress comfort viewing, tranquil escapes & soothing stories',
         gradient: 'linear-gradient(135deg, rgba(16, 185, 129, 0.25), rgba(20, 184, 166, 0.25))',
         color: '#10b981',
-        genres: [16, 10751, 14, 35], // Animation, Family, Fantasy, Comedy
+        genres: [16, 10751, 14, 35],
         subVibes: [
             { id: 'all', label: 'All Chill Vibes', genres: [16, 10751, 14, 35] },
             { id: 'comfort', label: '🛋️ Cozy Comfort', genres: [16, 10751] },
@@ -400,7 +460,7 @@ export const MOOD_DEFINITIONS = {
         tagline: 'Complex mysteries, twisty dilemmas & mind-expanding questions',
         gradient: 'linear-gradient(135deg, rgba(139, 92, 246, 0.25), rgba(168, 85, 247, 0.25))',
         color: '#a855f7',
-        genres: [9648, 878, 18], // Mystery, Sci-Fi, Drama
+        genres: [9648, 878, 18],
         subVibes: [
             { id: 'all', label: 'All Mind-Bending', genres: [9648, 878, 18] },
             { id: 'mystery', label: '🕵️ Plot Twists & Whodunit', genres: [9648] },
@@ -416,7 +476,7 @@ export const MOOD_DEFINITIONS = {
         tagline: 'Bone-chilling suspense, haunted dread & hair-raising frights',
         gradient: 'linear-gradient(135deg, rgba(13, 148, 136, 0.25), rgba(79, 70, 229, 0.25))',
         color: '#2dd4bf',
-        genres: [27, 9648, 53], // Horror, Mystery, Thriller
+        genres: [27, 9648, 53],
         subVibes: [
             { id: 'all', label: 'All Spooky Vibes', genres: [27, 9648, 53] },
             { id: 'horror', label: '😱 Haunted Horror', genres: [27] },
@@ -432,7 +492,7 @@ export const MOOD_DEFINITIONS = {
         tagline: 'Cure boredom instantly with snappy heists, wit & non-stop intrigue',
         gradient: 'linear-gradient(135deg, rgba(234, 179, 8, 0.25), rgba(249, 115, 22, 0.25))',
         color: '#eab308',
-        genres: [28, 80, 35, 53], // Action, Crime, Comedy, Thriller
+        genres: [28, 80, 35, 53],
         subVibes: [
             { id: 'all', label: 'All Quick Fixes', genres: [28, 80, 35, 53] },
             { id: 'heist', label: '💰 Heists & Capers', genres: [80, 28] },
@@ -449,7 +509,8 @@ export async function getMoviesByMood({
     type = 'all',
     sortBy = 'rating',
     lang = 'en',
-    page = 1
+    page = 1,
+    signal
 } = {}) {
     const mood = MOOD_DEFINITIONS[moodKey] || MOOD_DEFINITIONS.happy;
     let selectedGenres = mood.genres;
@@ -491,7 +552,7 @@ export async function getMoviesByMood({
             page
         };
 
-        const data = await fetchFromTMDB(endpoint, params);
+        const data = await fetchFromTMDB(endpoint, params, { signal });
         const results = (data.results || []).map(item => ({
             ...formatTMDBItem(item, isTv ? 'tv' : 'movie'),
             moodReason: mood.reason,
@@ -505,31 +566,34 @@ export async function getMoviesByMood({
             page: data.page || page,
             mood
         };
-    } catch {
-        // Fallback to local catalog
-        const filtered = catalogData.filter(item => {
-            if (type !== 'all' && item.type !== type) return false;
-            if (Array.isArray(item.genre_ids)) {
-                return item.genre_ids.some(gid => selectedGenres.includes(gid));
-            }
-            return true;
-        }).map(item => ({
-            ...item,
-            moodReason: mood.reason,
-            moodKey: mood.id,
-            moodEmoji: mood.emoji
-        }));
-
-        return {
-            results: filtered.length > 0 ? filtered : catalogData.slice(0, 8).map(i => ({
-                ...i,
+    } catch (err) {
+        if (err.name === 'AbortError') throw err;
+        if (err.isMissingKey) {
+            const filtered = catalogData.filter(item => {
+                if (type !== 'all' && item.type !== type) return false;
+                if (Array.isArray(item.genre_ids)) {
+                    return item.genre_ids.some(gid => selectedGenres.includes(gid));
+                }
+                return true;
+            }).map(item => ({
+                ...item,
                 moodReason: mood.reason,
                 moodKey: mood.id,
                 moodEmoji: mood.emoji
-            })),
-            totalPages: 1,
-            page: 1,
-            mood
-        };
+            }));
+
+            return {
+                results: filtered.length > 0 ? filtered : catalogData.slice(0, 8).map(i => ({
+                    ...i,
+                    moodReason: mood.reason,
+                    moodKey: mood.id,
+                    moodEmoji: mood.emoji
+                })),
+                totalPages: 1,
+                page: 1,
+                mood
+            };
+        }
+        throw err;
     }
 }

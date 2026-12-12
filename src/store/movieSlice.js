@@ -36,13 +36,13 @@ const initialFilters = {
 // 1. Fetch Home Sections (Trending, Popular, Top Rated, Upcoming)
 export const fetchHomeSections = createAsyncThunk(
     'movies/fetchHomeSections',
-    async (_, { rejectWithValue }) => {
+    async (_, { rejectWithValue, signal }) => {
         try {
             const [trending, popular, topRated, upcoming] = await Promise.all([
-                movieApi.getTrendingMovies(1),
-                movieApi.getPopularMovies(1),
-                movieApi.getTopRatedMovies(1),
-                movieApi.getUpcomingMovies(1)
+                movieApi.getTrendingMovies(1, { signal }),
+                movieApi.getPopularMovies(1, { signal }),
+                movieApi.getTopRatedMovies(1, { signal }),
+                movieApi.getUpcomingMovies(1, { signal })
             ]);
 
             return {
@@ -60,9 +60,9 @@ export const fetchHomeSections = createAsyncThunk(
 // 2. Fetch Movies with Pagination
 export const fetchMoviesList = createAsyncThunk(
     'movies/fetchMoviesList',
-    async ({ page = 1, append = false } = {}, { rejectWithValue }) => {
+    async ({ page = 1, append = false } = {}, { rejectWithValue, signal }) => {
         try {
-            const data = await movieApi.getPopularMovies(page);
+            const data = await movieApi.getPopularMovies(page, { signal });
             return {
                 results: data.results,
                 page,
@@ -78,9 +78,9 @@ export const fetchMoviesList = createAsyncThunk(
 // 3. Fetch TV Shows with Pagination
 export const fetchTVShowsList = createAsyncThunk(
     'movies/fetchTVShowsList',
-    async ({ page = 1, append = false } = {}, { rejectWithValue }) => {
+    async ({ page = 1, append = false } = {}, { rejectWithValue, signal }) => {
         try {
-            const data = await movieApi.getPopularTVShows(page);
+            const data = await movieApi.getPopularTVShows(page, { signal });
             return {
                 results: data.results,
                 page,
@@ -96,9 +96,9 @@ export const fetchTVShowsList = createAsyncThunk(
 // 4. Fetch Movie Details
 export const fetchMovieDetailsThunk = createAsyncThunk(
     'movies/fetchMovieDetails',
-    async ({ movieId, type = 'movie' }, { rejectWithValue }) => {
+    async ({ movieId, type = 'movie' }, { rejectWithValue, signal }) => {
         try {
-            const details = await movieApi.getMovieDetails(movieId, type);
+            const details = await movieApi.getMovieDetails(movieId, type, { signal });
             return details;
         } catch (error) {
             return rejectWithValue(error.message || 'Something went wrong.');
@@ -109,9 +109,9 @@ export const fetchMovieDetailsThunk = createAsyncThunk(
 // 5. Fetch Search Results
 export const fetchSearchThunk = createAsyncThunk(
     'movies/fetchSearch',
-    async ({ query, page = 1 }, { rejectWithValue }) => {
+    async ({ query, page = 1 }, { rejectWithValue, signal }) => {
         try {
-            const data = await movieApi.searchMovies(query, page);
+            const data = await movieApi.searchMovies(query, page, { signal });
             return {
                 results: data.results,
                 query,
@@ -208,6 +208,11 @@ const movieSlice = createSlice({
         },
         setSearchQuery: (state, action) => {
             state.searchQuery = action.payload ?? '';
+            if (!state.searchQuery.trim()) {
+                state.searchResults = [];
+                state.searchStatus = 'idle';
+                state.searchError = null;
+            }
         },
         setGenreFilter: (state, action) => {
             state.filters.genre = action.payload ?? 'all';
@@ -228,6 +233,9 @@ const movieSlice = createSlice({
             state.filters = { ...initialFilters };
             state.sortOption = 'default';
             state.searchQuery = '';
+            state.searchResults = [];
+            state.searchStatus = 'idle';
+            state.searchError = null;
         }
     },
     extraReducers: (builder) => {
@@ -258,6 +266,7 @@ const movieSlice = createSlice({
                 }
             })
             .addCase(fetchHomeSections.rejected, (state, action) => {
+                if (action.meta?.aborted) return;
                 state.homeStatus = 'failed';
                 state.homeError = action.payload || 'Something went wrong.';
             });
@@ -287,6 +296,7 @@ const movieSlice = createSlice({
                 }
             })
             .addCase(fetchMoviesList.rejected, (state, action) => {
+                if (action.meta?.aborted) return;
                 state.moviesStatus = 'failed';
                 state.moviesError = action.payload || 'Something went wrong.';
             });
@@ -315,6 +325,7 @@ const movieSlice = createSlice({
                 }
             })
             .addCase(fetchTVShowsList.rejected, (state, action) => {
+                if (action.meta?.aborted) return;
                 state.tvStatus = 'failed';
                 state.tvError = action.payload || 'Something went wrong.';
             });
@@ -330,6 +341,7 @@ const movieSlice = createSlice({
                 state.selectedMovie = action.payload;
             })
             .addCase(fetchMovieDetailsThunk.rejected, (state, action) => {
+                if (action.meta?.aborted) return;
                 state.detailsStatus = 'failed';
                 state.detailsError = action.payload || 'Something went wrong.';
             });
@@ -343,8 +355,17 @@ const movieSlice = createSlice({
             .addCase(fetchSearchThunk.fulfilled, (state, action) => {
                 state.searchStatus = 'succeeded';
                 state.searchResults = action.payload.results;
+                // Merge API search results into allMedia so details & watchlist can find them
+                const existingIds = new Set(state.allMedia.map(m => m.id));
+                (action.payload.results || []).forEach(item => {
+                    if (item && !existingIds.has(item.id)) {
+                        state.allMedia.push(item);
+                        existingIds.add(item.id);
+                    }
+                });
             })
             .addCase(fetchSearchThunk.rejected, (state, action) => {
+                if (action.meta?.aborted) return;
                 state.searchStatus = 'failed';
                 state.searchError = action.payload || 'Something went wrong.';
             });
@@ -649,13 +670,17 @@ export const selectFilteredMovies = (state) => {
 
 // Filtered Media Selector (allMedia or searchResults, respects mediaType, genre, year, rating, sortOption)
 export const selectFilteredMedia = (state) => {
-    const { allMedia, searchQuery, searchResults, filters, sortOption } = state.movies;
-    let source = (searchQuery && searchQuery.trim() && searchResults.length > 0)
-        ? searchResults
-        : allMedia;
+    const { allMedia, searchQuery, searchResults, searchStatus, filters, sortOption } = state.movies;
+    const trimmed = searchQuery ? searchQuery.trim() : '';
 
-    if (searchQuery && searchQuery.trim() !== '') {
-        const q = searchQuery.trim().toLowerCase();
+    // When an API search has succeeded for a multi-character query, show those results directly
+    if (trimmed.length > 1 && searchStatus === 'succeeded') {
+        return filterAndSortMedia(searchResults, filters, sortOption, false);
+    }
+
+    let source = allMedia;
+    if (trimmed !== '') {
+        const q = trimmed.toLowerCase();
         source = source.filter(item =>
             (item.title && item.title.toLowerCase().includes(q)) ||
             (item.description && item.description.toLowerCase().includes(q)) ||
