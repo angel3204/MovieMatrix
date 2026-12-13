@@ -6,6 +6,7 @@ import { MemoryRouter } from 'react-router-dom';
 import movieReducer from '../store/movieSlice';
 import uiReducer from '../store/uiSlice';
 import ratingsReducer from '../store/ratingsSlice';
+import recentlyViewedReducer from '../store/recentlyViewedSlice';
 import { LanguageProvider } from '../context/LanguageContext';
 import { ThemeProvider } from '../context/ThemeContext';
 import { AuthProvider } from '../context/AuthContext';
@@ -15,7 +16,8 @@ export function createTestStore(preloadedState = undefined) {
         reducer: {
             movies: movieReducer,
             ui: uiReducer,
-            ratings: ratingsReducer
+            ratings: ratingsReducer,
+            recentlyViewed: recentlyViewedReducer
         },
         preloadedState
     });

@@ -10,6 +10,7 @@ import {
     selectDetailsStatus
 } from '../store/movieSlice';
 import { openTrailer, showToast } from '../store/uiSlice';
+import { addRecentlyViewed } from '../store/recentlyViewedSlice';
 import { useLang } from '../context/LanguageContext';
 import usePageTitle from '../hooks/usePageTitle';
 import { t } from '../data/translations';
@@ -59,6 +60,13 @@ export default function MovieDetails() {
         const promise = dispatch(fetchMovieDetailsThunk({ movieId }));
         return () => promise.abort();
     }, [movieId, dispatch]);
+
+    // Record opened title in Recently Viewed Redux slice
+    useEffect(() => {
+        if (movie?.id) {
+            dispatch(addRecentlyViewed(movie.id));
+        }
+    }, [movie?.id, dispatch]);
 
     if (detailsStatus === 'loading' && !movie) {
         return (

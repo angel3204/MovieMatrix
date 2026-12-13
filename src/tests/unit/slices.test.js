@@ -10,6 +10,7 @@ import movieReducer, {
 } from '../../store/movieSlice';
 import uiReducer, { showToast, hideToast, openTrailer, closeTrailer } from '../../store/uiSlice';
 import ratingsReducer, { setRating, clearRatings } from '../../store/ratingsSlice';
+import recentlyViewedReducer, { addRecentlyViewed, clearRecentlyViewed } from '../../store/recentlyViewedSlice';
 
 describe('Redux slices', () => {
     it('movieSlice toggles, adds, removes, and clears My List while persisting to localStorage', () => {
@@ -68,5 +69,27 @@ describe('Redux slices', () => {
 
         state = ratingsReducer(state, clearRatings());
         expect(state.byId).toEqual({});
+    });
+
+    it('recentlyViewedSlice stores up to 10 unique IDs most-recent-first and persists to localStorage', () => {
+        let state = recentlyViewedReducer(undefined, { type: '@@INIT' });
+
+        for (let i = 1; i <= 12; i++) {
+            state = recentlyViewedReducer(state, addRecentlyViewed(`movie-${i}`));
+        }
+
+        expect(state.ids).toHaveLength(10);
+        expect(state.ids[0]).toBe('movie-12');
+        expect(state.ids[9]).toBe('movie-3');
+
+        // Re-viewing an existing movie moves it to the front without duplicating
+        state = recentlyViewedReducer(state, addRecentlyViewed('movie-5'));
+        expect(state.ids).toHaveLength(10);
+        expect(state.ids[0]).toBe('movie-5');
+        expect(state.ids.filter((id) => id === 'movie-5')).toHaveLength(1);
+        expect(JSON.parse(localStorage.getItem('movieMatrix_recentlyViewed'))[0]).toBe('movie-5');
+
+        state = recentlyViewedReducer(state, clearRecentlyViewed());
+        expect(state.ids).toEqual([]);
     });
 });

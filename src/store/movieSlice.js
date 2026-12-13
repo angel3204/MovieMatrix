@@ -339,6 +339,9 @@ const movieSlice = createSlice({
             .addCase(fetchMovieDetailsThunk.fulfilled, (state, action) => {
                 state.detailsStatus = 'succeeded';
                 state.selectedMovie = action.payload;
+                if (action.payload && !state.allMedia.some(m => String(m.id) === String(action.payload.id))) {
+                    state.allMedia.push(action.payload);
+                }
             })
             .addCase(fetchMovieDetailsThunk.rejected, (state, action) => {
                 if (action.meta?.aborted) return;

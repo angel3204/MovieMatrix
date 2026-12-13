@@ -7,6 +7,7 @@ import {
     selectHomeStatus
 } from '../store/movieSlice';
 import { selectShowLanding } from '../store/uiSlice';
+import { selectRecentlyViewedItems } from '../store/recentlyViewedSlice';
 import { useLang } from '../context/LanguageContext';
 import usePageTitle from '../hooks/usePageTitle';
 import HeroBanner from '../components/HeroBanner';
@@ -39,6 +40,7 @@ export default function Home() {
     const showLanding = useSelector(selectShowLanding);
     const homeSections = useSelector(selectHomeSections);
     const { status: homeStatus, error: homeError } = useSelector(selectHomeStatus);
+    const recentlyViewedItems = useSelector(selectRecentlyViewedItems);
 
     // Reuse loaded trending items for Top 10 Today without an extra API request
     const top10Today = useMemo(
@@ -120,6 +122,14 @@ export default function Home() {
                         <h3>No results found</h3>
                         <p>No titles are available right now. Please try again later.</p>
                     </div>
+                )}
+
+                {/* Recently Viewed Section (only shown when items exist) */}
+                {recentlyViewedItems.length > 0 && (
+                    <MovieRow
+                        title="Recently Viewed"
+                        items={recentlyViewedItems}
+                    />
                 )}
 
                 {/* Top 10 Today Section (reuses trending items) */}
