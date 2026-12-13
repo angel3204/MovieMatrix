@@ -1,10 +1,4 @@
-@import './styles/global.css';
-@import './styles/navbar.css';
-@import './styles/hero.css';
-@import './styles/components.css';
-@import './styles/mood.css';
-
-/* Additional tweaks for seamless React integration */
+/* App-level utilities, accessibility, and responsive safeguards */
 #root {
   min-height: 100vh;
   position: relative;
@@ -206,11 +200,6 @@ textarea:focus-visible,
 }
 
 @media (max-width: 480px) {
-  .nav-right {
-    flex-wrap: wrap;
-    justify-content: space-between;
-  }
-
   .auth-box {
     padding: 22px 16px !important;
   }

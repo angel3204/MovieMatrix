@@ -177,31 +177,28 @@ export default function Navbar() {
     ];
 
     return (
-        <nav id="navbar" ref={navRef} className={scrolled ? 'scrolled' : ''} aria-label="Main navigation">
-            <div className="nav-left">
-                <div className="nav-brand-row">
-                    <Link
-                        to="/"
-                        className="logo"
-                        id="logo-btn"
-                        style={{ textDecoration: 'none' }}
-                    >
-                        MOVIE MATRIX
-                    </Link>
+        <nav id="navbar" ref={navRef} className={`navbar ${scrolled ? 'scrolled' : ''}`} aria-label="Main navigation">
+            <Link
+                to="/"
+                className="navbar-logo"
+                id="logo-btn"
+            >
+                MOVIE MATRIX
+            </Link>
 
-                    <button
-                        type="button"
-                        className="mobile-menu-btn"
-                        aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
-                        aria-expanded={mobileMenuOpen}
-                        aria-controls="primary-nav-links"
-                        onClick={() => setMobileMenuOpen(prev => !prev)}
-                    >
-                        <span aria-hidden="true">{mobileMenuOpen ? '✕' : '☰'}</span>
-                    </button>
-                </div>
+            <button
+                type="button"
+                className="navbar-mobile-toggle"
+                aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+                aria-expanded={mobileMenuOpen}
+                aria-controls="navbar-drawer"
+                onClick={() => setMobileMenuOpen(prev => !prev)}
+            >
+                <span aria-hidden="true">{mobileMenuOpen ? '✕' : '☰'}</span>
+            </button>
 
-                <ul id="primary-nav-links" className={`nav-links ${mobileMenuOpen ? 'mobile-open' : ''}`}>
+            <div id="navbar-drawer" className={`navbar-collapse ${mobileMenuOpen ? 'mobile-open' : ''}`}>
+                <ul id="primary-nav-links" className="navbar-links">
                     <li>
                         <NavLink
                             to="/"
@@ -253,9 +250,8 @@ export default function Navbar() {
                         </NavLink>
                     </li>
                 </ul>
-            </div>
 
-            <div className="nav-right">
+                <div className="navbar-actions">
                 <div
                     className={`search-box ${searchActive || searchQuery || location.pathname === '/search' ? 'active' : ''}`}
                     id="search-box"
@@ -451,6 +447,7 @@ export default function Navbar() {
                         />
                     </div>
                 )}
+                </div>
             </div>
         </nav>
     );

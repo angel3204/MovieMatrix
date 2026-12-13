@@ -18,6 +18,9 @@ body[data-theme="dark-matrix"] {
     --radius-md: 10px;
     --radius-lg: 16px;
     --radius-full: 9999px;
+    --navbar-height: 68px;
+    --navbar-gap: clamp(12px, 1.4vw, 24px);
+    --navbar-actions-gap: clamp(8px, 1vw, 14px);
 
     --bg-primary: #07080a;
     --bg-secondary: #101218;

@@ -96,7 +96,7 @@ export default function Login() {
     };
 
     return (
-        <section className="page-auth-wrapper" aria-label="Sign in" style={{ padding: '60px 4% 100px', display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '80vh' }}>
+        <section className="page-auth-wrapper" aria-label="Sign in" style={{ padding: 'calc(var(--navbar-height) + 28px) 4% 80px', display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '80vh' }}>
             <div className="auth-box" style={{ maxWidth: '440px', width: '100%', margin: '0 auto', background: 'var(--bg-secondary)', border: '1px solid var(--border-color)', borderRadius: '16px', padding: '32px' }}>
                 <div className="auth-header">
                     <h1 className="logo" style={{ textAlign: 'center', marginBottom: '8px', fontSize: '1.8rem' }}>MOVIE MATRIX</h1>

@@ -4,7 +4,7 @@
     min-height: 580px;
     display: flex;
     align-items: center;
-    padding: 0 50px;
+    padding: var(--navbar-height) 50px 24px;
     overflow: hidden;
     background-color: var(--bg-primary);
 }
@@ -84,7 +84,7 @@
     position: relative;
     z-index: 3;
     max-width: 650px;
-    margin-top: 50px;
+    margin-top: 0;
 }
 
 .hero-content .hero-badge {
@@ -459,8 +459,9 @@
 
 @media (max-width: 768px) {
     .hero {
-        padding: 0 20px;
-        height: 78vh;
+        padding: calc(var(--navbar-height) + 12px) 20px 32px;
+        height: auto;
+        min-height: 520px;
     }
     .hero-title {
         font-size: 2.4rem;
@@ -496,11 +497,9 @@
 
 @media (max-width: 480px) {
     .hero {
-        padding: 0 16px;
+        padding: calc(var(--navbar-height) + 16px) 16px 36px;
         height: auto;
-        min-height: 480px;
-        padding-top: 90px;
-        padding-bottom: 40px;
+        min-height: 460px;
     }
     .hero-title {
         font-size: clamp(1.6rem, 7vw, 2.2rem);
