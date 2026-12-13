@@ -6,6 +6,7 @@ import { openTrailer, showToast } from '../store/uiSlice';
 import { useLang } from '../context/LanguageContext';
 import { tabConfigs } from '../data/catalogData';
 import { t } from '../data/translations';
+import PosterImage from './PosterImage';
 
 const SLIDESHOW_IDS = ['matrix-awakens', 'cyber-heist', 'neon-skies', 'stranger-code', 'zero-gravity'];
 
@@ -246,13 +247,29 @@ export default function HeroBanner({ currentTab = 'home' }) {
                 <div
                     className={`hero-bg-layer layer-a ${activeLayer === 'a' ? 'active' : ''}`}
                     id="hero-bg-a"
-                    style={{ backgroundImage: layerImages.a ? `url('${layerImages.a}')` : undefined }}
-                />
+                >
+                    {layerImages.a && (
+                        <PosterImage
+                            src={layerImages.a}
+                            alt=""
+                            className="hero-bg-img"
+                            loading="eager"
+                        />
+                    )}
+                </div>
                 <div
                     className={`hero-bg-layer layer-b ${activeLayer === 'b' ? 'active' : ''}`}
                     id="hero-bg-b"
-                    style={{ backgroundImage: layerImages.b ? `url('${layerImages.b}')` : undefined }}
-                />
+                >
+                    {layerImages.b && (
+                        <PosterImage
+                            src={layerImages.b}
+                            alt=""
+                            className="hero-bg-img"
+                            loading="eager"
+                        />
+                    )}
+                </div>
             </div>
 
             <canvas id="hero-particles-canvas" ref={canvasRef} className="hero-canvas" aria-hidden="true" />
