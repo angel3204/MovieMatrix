@@ -34,10 +34,16 @@ export function LanguageProvider({ children }) {
         dispatch(showToast({ message: t('languageChangedMsg', newLang), type: 'info' }));
     }, [dispatch]);
 
+    const toggleLang = useCallback(() => {
+        const nextLang = lang === 'en' ? 'hi' : 'en';
+        changeLang(nextLang);
+    }, [lang, changeLang]);
+
     const value = useMemo(() => ({
         lang,
-        changeLang
-    }), [lang, changeLang]);
+        changeLang,
+        toggleLang
+    }), [lang, changeLang, toggleLang]);
 
     return (
         <LanguageContext.Provider value={value}>

@@ -21,7 +21,7 @@ A React 18 + Vite single-page streaming discovery application powered by the TMD
 - **Mood Matcher:** Curated mood and sub-vibe recommendations backed by TMDB `/discover` endpoints.
 - **Nested Movie Details Routes:** `/movie/:movieId` renders Overview (`index`), Cast (`/cast`), and Reviews (`/reviews`) via React Router `<Outlet />`.
 - **Protected Watchlist & User Ratings:** `/my-list` is guarded by `ProtectedRoute` (redirecting to `/login` and returning the user after authentication); watchlist items and 1–10 user ratings persist in `localStorage`.
-- **Themes & Bilingual UI:** 4 dark themes with radial ripple transitions (`T` or `1`–`4` shortcuts) and English / Hindi (`en` / `hi`) switching via Context API.
+- **Themes & Bilingual UI:** 4 dark themes with radial ripple transitions (`T` or `1`–`4` keyboard shortcuts) and English / Hindi (`en` / `hi`) switching (`L` keyboard shortcut) via Context API.
 
 ## Tech Stack
 

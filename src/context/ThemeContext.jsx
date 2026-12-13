@@ -17,7 +17,7 @@ const ThemeContext = createContext(null);
 
 export function ThemeProvider({ children }) {
     const dispatch = useDispatch();
-    const { lang } = useLang();
+    const { lang, toggleLang } = useLang();
     const rippleTimerRef = useRef(null);
 
     const [theme, setTheme] = useState(() => {
@@ -81,11 +81,22 @@ export function ThemeProvider({ children }) {
         changeTheme(VALID_THEMES[nextIndex]);
     }, [theme, changeTheme]);
 
-    // Global keyboard shortcuts: 'T' cycles themes, '1'-'4' selects directly
+    // Global keyboard shortcuts: 'T' / '1'-'4' for themes, 'L' for language
     useEffect(() => {
         const handleKeyDown = (e) => {
-            const activeTag = document.activeElement ? document.activeElement.tagName.toLowerCase() : '';
-            if (activeTag === 'input' || activeTag === 'textarea' || activeTag === 'select') return;
+            // Preserve browser shortcuts like Ctrl+L or Cmd+T
+            if (e.ctrlKey || e.metaKey || e.altKey) return;
+
+            const targetEl = document.activeElement || e.target;
+            const activeTag = targetEl?.tagName ? targetEl.tagName.toLowerCase() : '';
+            const isEditable =
+                activeTag === 'input' ||
+                activeTag === 'textarea' ||
+                activeTag === 'select' ||
+                Boolean(targetEl?.isContentEditable) ||
+                targetEl?.getAttribute?.('contenteditable') === 'true';
+
+            if (isEditable) return;
 
             if (e.key === 't' || e.key === 'T') {
                 e.preventDefault();
@@ -95,12 +106,15 @@ export function ThemeProvider({ children }) {
                 if (VALID_THEMES[idx]) {
                     changeTheme(VALID_THEMES[idx]);
                 }
+            } else if (e.key === 'l' || e.key === 'L') {
+                e.preventDefault();
+                toggleLang();
             }
         };
 
         window.addEventListener('keydown', handleKeyDown);
         return () => window.removeEventListener('keydown', handleKeyDown);
-    }, [cycleTheme, changeTheme]);
+    }, [cycleTheme, changeTheme, toggleLang]);
 
     const value = useMemo(() => ({
         theme,

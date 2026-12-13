@@ -14,6 +14,7 @@ import { useTheme } from '../context/ThemeContext';
 import { useLang } from '../context/LanguageContext';
 import Dropdown from '../components/Dropdown';
 import PosterImage from '../components/PosterImage';
+import LanguageSwitcher from '../components/LanguageSwitcher';
 import { t } from '../data/translations';
 
 const THEME_OPTIONS = [
@@ -30,7 +31,7 @@ export default function Navbar() {
 
     const { user: currentUser, logout } = useAuth();
     const { theme: currentTheme, changeTheme } = useTheme();
-    const { lang, changeLang } = useLang();
+    const { lang } = useLang();
 
     const myListCount = useSelector(selectMyListCount);
     const searchQuery = useSelector(selectSearchQuery);
@@ -394,29 +395,13 @@ export default function Navbar() {
                             </button>
                         ))}
                         <div className="theme-shortcut-hint">
-                            <span>Shortcut: Press <strong>&apos;T&apos;</strong></span>
+                            <span>Shortcuts: <strong>&apos;T&apos;</strong> / <strong>1-4</strong> • <strong>&apos;L&apos;</strong> Lang</span>
                         </div>
                     </div>
                 </div>
 
-                {/* Language Selector */}
-                <div className="lang-select-wrapper" id="nav-lang-select-wrapper" title="Select Language">
-                    <span className="lang-globe-icon" aria-hidden="true">🌐</span>
-                    <label htmlFor="nav-lang-select" className="sr-only">
-                        Select Language
-                    </label>
-                    <select
-                        className="lang-select"
-                        id="nav-lang-select"
-                        aria-label="Select Language"
-                        value={lang}
-                        onChange={(e) => changeLang(e.target.value)}
-                    >
-                        <option value="en">English</option>
-                        <option value="hi">हिन्दी</option>
-                    </select>
-                    <span className="dropdown-arrow" aria-hidden="true" style={{ pointerEvents: 'none' }}>▾</span>
-                </div>
+                {/* Custom Accessible Language Switcher */}
+                <LanguageSwitcher />
 
                 {!currentUser ? (
                     <Link
