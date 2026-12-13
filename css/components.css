@@ -102,7 +102,7 @@ main {
 }
 
 .row-nav-left {
-    left: -20px;
+    left: 6px;
 }
 
 .row-nav-right {
@@ -498,8 +498,8 @@ main {
 .search-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-    gap: 25px;
-    padding: 0 50px;
+    gap: var(--space-lg, 24px);
+    padding: 0;
     margin-bottom: 40px;
 }
 
@@ -726,9 +726,8 @@ main {
 
 .modal {
     position: fixed;
-    top: 0;
-    left: 0;
-    width: 100vw;
+    inset: 0;
+    width: 100%;
     height: 100vh;
     z-index: 2000;
     display: flex;
@@ -1539,7 +1538,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
         margin: 30px 0 30px 30px;
     }
     .search-grid {
-        padding: 0 30px;
+        padding: 0;
         grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
     }
     .section-heading, .search-results-header, .mylist-header-container {
@@ -1556,7 +1555,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
         margin: 24px 0 24px 20px;
     }
     .search-grid {
-        padding: 0 20px;
+        padding: 0;
         grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
         gap: 16px;
     }
@@ -1640,7 +1639,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
         margin: 20px 0 20px 14px;
     }
     .search-grid {
-        padding: 0 14px;
+        padding: 0;
         grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
         gap: 12px;
     }
@@ -1707,7 +1706,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
         height: 98px;
     }
     .search-grid {
-        padding: 0 10px;
+        padding: 0;
         grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
         gap: 10px;
     }
