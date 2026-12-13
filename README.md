@@ -35,7 +35,6 @@ A React 18 + Vite single-page streaming discovery application powered by the TMD
 
 ```text
 movie_matrix_final/
-├── css/                    # Shared theme & layout stylesheets imported by src/index.css
 ├── docs/
 │   ├── ARCHITECTURE.md     # Architecture, data flow, routing & state guide
 │   └── VIVA_NOTES.md       # Technical viva Q&A grounded in this codebase
@@ -46,11 +45,12 @@ movie_matrix_final/
 │   ├── components/         # Reusable UI components (MovieCard, FilterBar, Input, Button, Toast, etc.)
 │   ├── context/            # AuthContext, ThemeContext, LanguageContext
 │   ├── data/               # Local fallback catalogData & EN/HI translations
-│   ├── hooks/              # Custom hooks (useDebounce)
+│   ├── hooks/              # Custom hooks (useDebounce, usePageTitle)
 │   ├── layouts/            # MainLayout, Navbar, Footer
 │   ├── pages/              # Route pages (Home, Movies, TVShows, MovieDetails, Search, Login, etc.)
 │   ├── services/           # TMDB API wrapper (fetchWithRetry, formatTMDBItem)
-│   ├── store/              # Redux store, movieSlice, ratingsSlice, uiSlice
+│   ├── store/              # Redux store, movieSlice, ratingsSlice, recentlyViewedSlice, uiSlice
+│   ├── styles/             # Shared theme, layout, hero, component, and mood stylesheets
 │   ├── tests/              # Unit, component, and integration tests
 │   └── utils/              # Pure form validation helpers (validators.js)
 ├── .env.example            # Example environment configuration

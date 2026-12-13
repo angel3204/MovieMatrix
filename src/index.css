@@ -1,8 +1,8 @@
-@import '../css/global.css';
-@import '../css/navbar.css';
-@import '../css/hero.css';
-@import '../css/components.css';
-@import '../css/mood.css';
+@import './styles/global.css';
+@import './styles/navbar.css';
+@import './styles/hero.css';
+@import './styles/components.css';
+@import './styles/mood.css';
 
 /* Additional tweaks for seamless React integration */
 #root {
