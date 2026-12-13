@@ -120,7 +120,7 @@ function MovieCard({
 
             <div className="poster-container">
                 <img
-                    src={movie.thumb}
+                    src={movie.thumb || '/assets/matrix_awakens.jpg'}
                     alt={`${movie.title} poster`}
                     className="poster"
                     loading="lazy"

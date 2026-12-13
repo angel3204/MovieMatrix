@@ -354,21 +354,21 @@ main {
     display: flex;
     align-items: center;
     gap: 8px;
-    font-size: 0.73rem;
-    color: var(--text-secondary);
+    font-size: 0.75rem;
+    color: #f3f4f6;
 }
 
 .card-year {
-    color: var(--text-muted);
+    color: #e5e7eb;
 }
 
 .card-duration {
-    color: var(--text-muted);
+    color: #e5e7eb;
 }
 
 .card-genre {
-    font-size: 0.7rem;
-    color: var(--text-muted);
+    font-size: 0.72rem;
+    color: #e5e7eb;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -1563,9 +1563,12 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
         margin-left: 20px;
         margin-right: 20px;
     }
+    .search-grid .movie-card {
+        height: 132px;
+    }
     .movie-card {
         flex: 0 0 200px;
-        height: 125px;
+        height: 132px;
     }
     .top10-card {
         flex: 0 0 260px !important;
@@ -1647,9 +1650,12 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
         margin-left: 14px;
         margin-right: 14px;
     }
+    .search-grid .movie-card {
+        height: 120px;
+    }
     .movie-card {
         flex: 0 0 160px;
-        height: 105px;
+        height: 120px;
     }
     .top10-card {
         flex: 0 0 210px !important;

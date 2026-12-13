@@ -87,6 +87,7 @@ export default function Search() {
 
                 <div className="search-input-wrapper-container" style={{ position: 'relative', width: '100%', maxWidth: '440px' }}>
                     <div
+                        className="search-pill-box"
                         style={{
                             display: 'flex',
                             alignItems: 'center',
@@ -111,7 +112,6 @@ export default function Search() {
                                 background: 'transparent',
                                 border: 'none',
                                 color: 'var(--text-primary)',
-                                outline: 'none',
                                 fontSize: '0.95rem'
                             }}
                             placeholder={t('searchPlaceholder', lang)}
@@ -129,7 +129,11 @@ export default function Search() {
                                     color: 'var(--text-muted)',
                                     fontSize: '1.2rem',
                                     cursor: 'pointer',
-                                    padding: '4px 8px'
+                                    minWidth: '44px',
+                                    minHeight: '44px',
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center'
                                 }}
                                 aria-label="Clear search"
                                 title="Clear search"

@@ -12,6 +12,13 @@
 
 .movie-matrix-app {
   overflow-x: clip;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.movie-matrix-app > main {
+  flex: 1 0 auto;
 }
 
 /* Ensure smooth modal open/close states */
@@ -36,6 +43,98 @@
   border: 0;
 }
 
+/* Skip to main content link (visible on keyboard focus) */
+.skip-to-content {
+  position: fixed;
+  top: -100px;
+  left: var(--space-md, 16px);
+  z-index: 10001;
+  background: var(--accent-color);
+  color: #07080a;
+  font-weight: 800;
+  font-size: var(--text-sm, 0.875rem);
+  padding: 12px 18px;
+  border-radius: var(--radius-md, 10px);
+  text-decoration: none;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65);
+  transition: top 0.15s ease;
+}
+
+.skip-to-content:focus {
+  top: var(--space-md, 16px);
+}
+
+/* Subtle CSS-only route transition */
+@keyframes routeFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.route-fade-in {
+  animation: routeFadeIn 0.24s ease-out;
+}
+
+/* Floating Back to Top button */
+.back-to-top-btn {
+  position: fixed;
+  right: var(--space-lg, 24px);
+  bottom: var(--space-lg, 24px);
+  z-index: 950;
+  min-width: 44px;
+  min-height: 44px;
+  width: 46px;
+  height: 46px;
+  border-radius: var(--radius-full, 9999px);
+  border: 1px solid var(--border-color);
+  background: var(--accent-gradient);
+  color: #ffffff;
+  font-size: 1.25rem;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55), 0 0 14px var(--accent-glow);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.back-to-top-btn:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.7), 0 0 20px var(--accent-glow);
+}
+
+/* Consistent accessible focus ring across all interactive elements */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid var(--accent-color) !important;
+  outline-offset: 2px !important;
+}
+
+.search-pill-box:focus-within {
+  border-color: var(--accent-color) !important;
+  box-shadow: 0 0 0 2px var(--accent-glow), 0 4px 20px rgba(0, 0, 0, 0.4) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .route-fade-in,
+  .theme-ripple,
+  .hero-bg-layer,
+  .cinematic-poster-wall {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
 /* Responsive safeguards at 768px and 360px viewports */
 @media (max-width: 768px) {
   .details-info-col {
@@ -55,6 +154,20 @@
   .movie-matrix-filter-bar {
     padding: 14px !important;
   }
+
+  .card-bookmark-btn,
+  .star-btn,
+  .mylist-filter-btn,
+  .mood-vibe-pill,
+  .close-btn {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .back-to-top-btn {
+    right: var(--space-md, 16px);
+    bottom: var(--space-md, 16px);
+  }
 }
 
 @media (max-width: 480px) {
@@ -70,6 +183,10 @@
   .movie-matrix-dropdown {
     min-width: 120px !important;
     flex: 1 1 120px;
+  }
+
+  .movie-matrix-dropdown ul {
+    max-width: min(280px, calc(100vw - 32px)) !important;
   }
 
   .details-backdrop-header {

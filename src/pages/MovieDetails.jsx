@@ -149,7 +149,7 @@ export default function MovieDetails() {
                 <div className="details-layout-container" style={{ background: 'var(--bg-secondary)', border: '1px solid var(--border-color)', borderRadius: '16px', padding: '32px', boxShadow: '0 20px 40px rgba(0,0,0,0.6)' }}>
                     <div className="details-poster-col">
                         <img
-                            src={movie.thumb}
+                            src={movie.thumb || '/assets/matrix_awakens.jpg'}
                             alt={`${movie.title} poster`}
                             className="details-poster-img"
                             loading="lazy"
