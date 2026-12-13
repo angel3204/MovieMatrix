@@ -10,10 +10,6 @@ import BackToTop from '../components/BackToTop';
 
 export default function MainLayout() {
     const location = useLocation();
-    // Keep MovieDetails mounted across nested /cast and /reviews tab transitions
-    const routeTransitionKey = location.pathname.startsWith('/movie/')
-        ? 'movie-details'
-        : location.pathname;
 
     // Scroll to top when navigating to a new top-level page
     useEffect(() => {
@@ -43,7 +39,7 @@ export default function MainLayout() {
 
             {/* Main Page Content */}
             <main id="main-content" tabIndex={-1}>
-                <div key={routeTransitionKey} className="route-fade-in">
+                <div key={location.pathname} className="route-fade-in">
                     <Outlet />
                 </div>
             </main>
