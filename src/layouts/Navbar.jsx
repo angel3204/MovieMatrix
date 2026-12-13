@@ -12,6 +12,8 @@ import { showToast } from '../store/uiSlice';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { useLang } from '../context/LanguageContext';
+import Dropdown from '../components/Dropdown';
+import PosterImage from '../components/PosterImage';
 import { t } from '../data/translations';
 
 const THEME_OPTIONS = [
@@ -40,20 +42,17 @@ export default function Navbar() {
     const [searchActive, setSearchActive] = useState(false);
     const [showSuggestions, setShowSuggestions] = useState(false);
     const [themeMenuOpen, setThemeMenuOpen] = useState(false);
-    const [userMenuOpen, setUserMenuOpen] = useState(false);
 
     const navRef = useRef(null);
     const searchBoxRef = useRef(null);
     const searchInputRef = useRef(null);
     const themeDropdownRef = useRef(null);
-    const userMenuRef = useRef(null);
 
     // Close mobile menu and dropdowns automatically when route changes
     useEffect(() => {
         setMobileMenuOpen(false);
         setShowSuggestions(false);
         setThemeMenuOpen(false);
-        setUserMenuOpen(false);
     }, [location.pathname, location.search]);
 
     // Navbar scroll listener: transparent over hero, solid dark after 50px
@@ -89,9 +88,6 @@ export default function Navbar() {
             if (themeDropdownRef.current && !themeDropdownRef.current.contains(e.target)) {
                 setThemeMenuOpen(false);
             }
-            if (userMenuRef.current && !userMenuRef.current.contains(e.target)) {
-                setUserMenuOpen(false);
-            }
         };
 
         const handleKeyDown = (e) => {
@@ -99,7 +95,6 @@ export default function Navbar() {
                 setMobileMenuOpen(false);
                 setShowSuggestions(false);
                 setThemeMenuOpen(false);
-                setUserMenuOpen(false);
             }
         };
 
@@ -157,7 +152,6 @@ export default function Navbar() {
     };
 
     const handleSignOut = () => {
-        setUserMenuOpen(false);
         logout();
         dispatch(showToast({ message: 'Signed out successfully 👋', type: 'warning' }));
     };
@@ -172,9 +166,14 @@ export default function Navbar() {
         ? currentUser.name.split(' ')[0]
         : 'User';
 
-    const userInitials = currentUser && currentUser.name
-        ? currentUser.name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2)
+    const userInitial = currentUser && currentUser.name
+        ? currentUser.name.trim().charAt(0).toUpperCase()
         : 'U';
+
+    const profileMenuOptions = [
+        { value: 'my-list', label: t('navMyList', lang), icon: '🎬' },
+        { value: 'sign-out', label: t('signOut', lang), icon: '🚪', danger: true }
+    ];
 
     return (
         <nav id="navbar" ref={navRef} className={scrolled ? 'scrolled' : ''} aria-label="Main navigation">
@@ -325,15 +324,11 @@ export default function Navbar() {
                                         onClick={() => handleSuggestionClick(item)}
                                         style={{ width: '100%', background: 'none', border: 'none', textAlign: 'left' }}
                                     >
-                                        <img
-                                            src={item.thumb || '/assets/matrix_awakens.jpg'}
+                                        <PosterImage
+                                            src={item.thumb}
                                             alt={item.title}
                                             className="suggestion-thumb"
-                                            loading="lazy"
-                                            onError={(e) => {
-                                                e.currentTarget.onerror = null;
-                                                e.currentTarget.src = '/assets/matrix_awakens.jpg';
-                                            }}
+                                            wrapperClassName="suggestion-thumb"
                                         />
                                         <div className="suggestion-info">
                                             <span className="suggestion-title">{item.title}</span>
@@ -433,61 +428,42 @@ export default function Navbar() {
                         {t('signIn', lang)}
                     </Link>
                 ) : (
-                    <div
-                        className="user-menu-wrapper"
-                        id="user-menu-wrapper"
-                        ref={userMenuRef}
-                    >
-                        <button
-                            className="user-avatar-btn"
+                    <div className="user-menu-wrapper" id="user-menu-wrapper">
+                        <Dropdown
                             id="user-avatar-btn"
-                            type="button"
-                            aria-label="Open user account menu"
-                            aria-expanded={userMenuOpen}
-                            onClick={(e) => {
-                                e.stopPropagation();
-                                setUserMenuOpen(prev => !prev);
+                            triggerClassName="user-avatar-btn"
+                            triggerAriaLabel="Open user account menu"
+                            menuAlign="right"
+                            options={profileMenuOptions}
+                            onChange={(action) => {
+                                if (action === 'my-list') navigate('/my-list');
+                                if (action === 'sign-out') handleSignOut();
                             }}
-                        >
-                            <span className="avatar-initials" id="user-initials">
-                                {userInitials}
-                            </span>
-                            <span className="user-name-label" id="user-name-label">
-                                {userFirstName}
-                            </span>
-                            <span className="dropdown-arrow" aria-hidden="true">▾</span>
-                        </button>
-                        <div className={`user-dropdown-menu ${userMenuOpen ? '' : 'hidden'}`} id="user-dropdown-menu">
-                            <div className="user-dropdown-header">
-                                <strong id="user-full-name">
-                                    <span style={{ display: 'block', fontSize: '0.75rem', color: 'var(--accent-color)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '1px', marginBottom: '2px' }}>
-                                        {t('welcomeBack', lang)} 👋
+                            headerContent={
+                                <div className="user-dropdown-header">
+                                    <strong id="user-full-name">
+                                        <span style={{ display: 'block', fontSize: '0.75rem', color: 'var(--accent-color)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '1px', marginBottom: '2px' }}>
+                                            {t('welcomeBack', lang)} 👋
+                                        </span>
+                                        {currentUser.name}
+                                    </strong>
+                                    <span id="user-email-text" className="user-email-text">
+                                        {currentUser.email}
                                     </span>
-                                    {currentUser.name}
-                                </strong>
-                                <span id="user-email-text" className="user-email-text">
-                                    {currentUser.email}
-                                </span>
-                            </div>
-                            <div className="user-dropdown-divider" />
-                            <Link
-                                to="/my-list"
-                                className="user-dropdown-item"
-                                style={{ textDecoration: 'none', display: 'flex', alignItems: 'center', gap: '8px' }}
-                                onClick={() => setUserMenuOpen(false)}
-                            >
-                                🎬 <span>{t('navMyList', lang)}</span>
-                            </Link>
-                            <button
-                                type="button"
-                                className="user-dropdown-item signout-item"
-                                id="nav-signout-btn"
-                                onClick={handleSignOut}
-                                style={{ width: '100%', background: 'none', border: 'none', textAlign: 'left' }}
-                            >
-                                🚪 <span>{t('signOut', lang)}</span>
-                            </button>
-                        </div>
+                                </div>
+                            }
+                            triggerContent={
+                                <>
+                                    <span className="avatar-initials" id="user-initials">
+                                        {userInitial}
+                                    </span>
+                                    <span className="user-name-label" id="user-name-label">
+                                        {userFirstName}
+                                    </span>
+                                    <span className="dropdown-arrow" aria-hidden="true">▾</span>
+                                </>
+                            }
+                        />
                     </div>
                 )}
             </div>

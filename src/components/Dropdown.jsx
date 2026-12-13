@@ -9,7 +9,13 @@ export default function Dropdown({
     placeholder = 'Select...',
     icon = null,
     className = '',
-    style = {}
+    style = {},
+    triggerContent = null,
+    triggerClassName = '',
+    triggerAriaLabel = '',
+    triggerStyle = {},
+    headerContent = null,
+    menuAlign = 'left'
 }) {
     const [isOpen, setIsOpen] = useState(false);
     const [highlightedIndex, setHighlightedIndex] = useState(-1);
@@ -17,16 +23,27 @@ export default function Dropdown({
 
     const selectedOption = options.find(opt => String(opt.value) === String(value));
 
-    // Close on click outside
+    // Close on click outside and on Escape key
     useEffect(() => {
         const handleClickOutside = (e) => {
             if (dropdownRef.current && !dropdownRef.current.contains(e.target)) {
                 setIsOpen(false);
             }
         };
+
+        const handleGlobalKeyDown = (e) => {
+            if (isOpen && e.key === 'Escape') {
+                setIsOpen(false);
+            }
+        };
+
         document.addEventListener('click', handleClickOutside);
-        return () => document.removeEventListener('click', handleClickOutside);
-    }, []);
+        document.addEventListener('keydown', handleGlobalKeyDown);
+        return () => {
+            document.removeEventListener('click', handleClickOutside);
+            document.removeEventListener('keydown', handleGlobalKeyDown);
+        };
+    }, [isOpen]);
 
     // Keyboard navigation
     const handleKeyDown = useCallback((e) => {
@@ -66,6 +83,25 @@ export default function Dropdown({
         }
     }, [isOpen, highlightedIndex, options, value, onChange]);
 
+    const defaultTriggerStyle = {
+        background: 'var(--bg-secondary)',
+        border: isOpen ? '1px solid var(--accent-color)' : '1px solid var(--border-color)',
+        color: 'var(--text-primary)',
+        borderRadius: '8px',
+        padding: '10px 14px',
+        fontSize: '0.9rem',
+        fontWeight: 600,
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        gap: '8px',
+        cursor: 'pointer',
+        boxShadow: isOpen ? '0 0 12px var(--accent-glow)' : 'none',
+        transition: 'all 0.2s ease',
+        textAlign: 'left',
+        width: '100%'
+    };
+
     return (
         <div
             className={`movie-matrix-dropdown ${className}`.trim()}
@@ -75,7 +111,7 @@ export default function Dropdown({
                 display: 'inline-flex',
                 flexDirection: 'column',
                 gap: '4px',
-                minWidth: '160px',
+                minWidth: triggerContent ? 'auto' : '160px',
                 zIndex: isOpen ? 100 : 1,
                 ...style
             }}
@@ -98,6 +134,8 @@ export default function Dropdown({
             <button
                 id={id}
                 type="button"
+                className={triggerClassName}
+                aria-label={triggerAriaLabel || undefined}
                 aria-haspopup="listbox"
                 aria-expanded={isOpen}
                 onClick={(e) => {
@@ -105,32 +143,19 @@ export default function Dropdown({
                     setIsOpen(prev => !prev);
                 }}
                 onKeyDown={handleKeyDown}
-                style={{
-                    background: 'var(--bg-secondary)',
-                    border: isOpen ? '1px solid var(--accent-color)' : '1px solid var(--border-color)',
-                    color: 'var(--text-primary)',
-                    borderRadius: '8px',
-                    padding: '10px 14px',
-                    fontSize: '0.9rem',
-                    fontWeight: 600,
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    gap: '8px',
-                    cursor: 'pointer',
-                    boxShadow: isOpen ? '0 0 12px var(--accent-glow)' : 'none',
-                    transition: 'all 0.2s ease',
-                    textAlign: 'left',
-                    width: '100%'
-                }}
+                style={triggerContent ? triggerStyle : { ...defaultTriggerStyle, ...triggerStyle }}
             >
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                    {icon && <span style={{ opacity: 0.85 }}>{icon}</span>}
-                    <span>{selectedOption ? selectedOption.label : placeholder}</span>
-                </span>
-                <span style={{ fontSize: '0.75rem', transform: isOpen ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s ease', opacity: 0.7 }}>
-                    ▼
-                </span>
+                {triggerContent || (
+                    <>
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                            {icon && <span style={{ opacity: 0.85 }}>{icon}</span>}
+                            <span>{selectedOption ? selectedOption.label : placeholder}</span>
+                        </span>
+                        <span style={{ fontSize: '0.75rem', transform: isOpen ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s ease', opacity: 0.7 }}>
+                            ▼
+                        </span>
+                    </>
+                )}
             </button>
 
             {isOpen && (
@@ -141,25 +166,32 @@ export default function Dropdown({
                     style={{
                         position: 'absolute',
                         top: 'calc(100% + 6px)',
-                        left: 0,
-                        minWidth: '100%',
+                        left: menuAlign === 'right' ? 'auto' : 0,
+                        right: menuAlign === 'right' ? 0 : 'auto',
+                        minWidth: triggerContent ? '220px' : '100%',
                         width: 'max-content',
-                        maxWidth: '280px',
+                        maxWidth: 'min(280px, calc(100vw - 24px))',
                         zIndex: 1000,
-                        backgroundColor: '#121620',
+                        backgroundColor: 'var(--bg-secondary)',
                         border: '1px solid var(--border-color)',
-                        borderRadius: '8px',
-                        padding: '6px',
+                        borderRadius: '10px',
+                        padding: '8px',
                         margin: 0,
                         listStyle: 'none',
                         maxHeight: '280px',
                         overflowY: 'auto',
-                        boxShadow: '0 16px 36px rgba(0, 0, 0, 0.95), 0 0 1px rgba(255, 255, 255, 0.2)',
+                        boxShadow: '0 16px 36px rgba(0, 0, 0, 0.85), 0 0 1px var(--border-color)',
                         animation: 'fadeIn 0.15s ease'
                     }}
                 >
+                    {headerContent && (
+                        <li role="presentation" style={{ marginBottom: '6px', paddingBottom: '6px', borderBottom: '1px solid var(--border-color)' }}>
+                            {headerContent}
+                        </li>
+                    )}
+
                     {options.map((option, index) => {
-                        const isSelected = String(option.value) === String(value);
+                        const isSelected = value !== undefined && String(option.value) === String(value);
                         const isHighlighted = index === highlightedIndex;
 
                         return (
@@ -180,7 +212,11 @@ export default function Dropdown({
                                     cursor: 'pointer',
                                     fontSize: '0.88rem',
                                     fontWeight: isSelected ? 700 : 500,
-                                    color: isSelected ? '#ffffff' : 'var(--text-secondary)',
+                                    color: option.danger
+                                        ? '#f87171'
+                                        : isSelected
+                                        ? '#ffffff'
+                                        : 'var(--text-secondary)',
                                     background: isSelected
                                         ? 'var(--accent-gradient)'
                                         : isHighlighted
@@ -195,7 +231,7 @@ export default function Dropdown({
                                 }}
                             >
                                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
-                                    {option.icon && <span>{option.icon}</span>}
+                                    {option.icon && <span aria-hidden="true">{option.icon}</span>}
                                     <span>{option.label}</span>
                                 </span>
                                 {isSelected && <span style={{ fontSize: '0.85rem' }}>✓</span>}
