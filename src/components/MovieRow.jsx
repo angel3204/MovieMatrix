@@ -31,7 +31,7 @@ function MovieRow({
                     type="button"
                     className="row-nav-arrow row-nav-left"
                     onClick={() => handleScroll('left')}
-                    aria-label={`Scroll ${title} left`}
+                    aria-label="Scroll left"
                     title="Scroll left"
                 >
                     ‹
@@ -53,7 +53,7 @@ function MovieRow({
                     type="button"
                     className="row-nav-arrow row-nav-right"
                     onClick={() => handleScroll('right')}
-                    aria-label={`Scroll ${title} right`}
+                    aria-label="Scroll right"
                     title="Scroll right"
                 >
                     ›
