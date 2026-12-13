@@ -4,6 +4,7 @@ import { useSelector, useDispatch } from 'react-redux';
 import { selectMyListItems, clearMyList } from '../store/movieSlice';
 import { showToast } from '../store/uiSlice';
 import { useLang } from '../context/LanguageContext';
+import usePageTitle from '../hooks/usePageTitle';
 import MovieCard from '../components/MovieCard';
 import Modal from '../components/Modal';
 import Button from '../components/Button';
@@ -13,6 +14,11 @@ export default function MyList() {
     const dispatch = useDispatch();
     const { lang } = useLang();
     const myItems = useSelector(selectMyListItems);
+
+    usePageTitle(
+        'My List',
+        'View and manage your saved movies and TV shows watchlist on Movie Matrix.'
+    );
 
     const [filterType, setFilterType] = useState('all');
     const [isClearModalOpen, setIsClearModalOpen] = useState(false);

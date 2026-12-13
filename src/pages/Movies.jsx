@@ -7,6 +7,7 @@ import {
     resetFilters
 } from '../store/movieSlice';
 import { useLang } from '../context/LanguageContext';
+import usePageTitle from '../hooks/usePageTitle';
 import HeroBanner from '../components/HeroBanner';
 import MovieCard from '../components/MovieCard';
 import FilterBar from '../components/FilterBar';
@@ -18,6 +19,11 @@ import { t } from '../data/translations';
 export default function Movies() {
     const dispatch = useDispatch();
     const { lang } = useLang();
+
+    usePageTitle(
+        'Movies',
+        'Browse popular and top-rated movies by genre, release year, and rating on Movie Matrix.'
+    );
 
     const movies = useSelector(selectFilteredMovies);
     const { page, hasMore, status, error } = useSelector(selectMoviesPagination);

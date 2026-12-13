@@ -8,6 +8,7 @@ import {
 } from '../store/movieSlice';
 import { selectShowLanding } from '../store/uiSlice';
 import { useLang } from '../context/LanguageContext';
+import usePageTitle from '../hooks/usePageTitle';
 import HeroBanner from '../components/HeroBanner';
 import MovieRow from '../components/MovieRow';
 import CinematicLanding from './CinematicLanding';
@@ -29,6 +30,11 @@ const QUICK_MOODS = [
 export default function Home() {
     const dispatch = useDispatch();
     const { lang } = useLang();
+
+    usePageTitle(
+        'Home',
+        'Discover trending movies, top-rated cinema, upcoming releases, and mood-based picks on Movie Matrix.'
+    );
 
     const showLanding = useSelector(selectShowLanding);
     const homeSections = useSelector(selectHomeSections);

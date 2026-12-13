@@ -4,6 +4,7 @@ import { useDispatch } from 'react-redux';
 import { showToast } from '../store/uiSlice';
 import { useAuth } from '../context/AuthContext';
 import { useLang } from '../context/LanguageContext';
+import usePageTitle from '../hooks/usePageTitle';
 import { validateLoginForm } from '../utils/validators';
 import { t } from '../data/translations';
 
@@ -17,6 +18,11 @@ export default function Login() {
     const dispatch = useDispatch();
     const { login, isAuthenticated } = useAuth();
     const { lang } = useLang();
+
+    usePageTitle(
+        'Sign In',
+        'Sign in to Movie Matrix to access your personal watchlist and ratings.'
+    );
 
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');

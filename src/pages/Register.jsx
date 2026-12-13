@@ -4,6 +4,7 @@ import { useDispatch } from 'react-redux';
 import { showToast } from '../store/uiSlice';
 import { useAuth } from '../context/AuthContext';
 import { useLang } from '../context/LanguageContext';
+import usePageTitle from '../hooks/usePageTitle';
 import { getPasswordRules, validateRegisterForm } from '../utils/validators';
 import { t } from '../data/translations';
 
@@ -17,6 +18,11 @@ export default function Register() {
     const dispatch = useDispatch();
     const { register, isAuthenticated } = useAuth();
     const { lang } = useLang();
+
+    usePageTitle(
+        'Create Account',
+        'Create a Movie Matrix account to save movies and customize your watchlist.'
+    );
 
     const [name, setName] = useState('');
     const [email, setEmail] = useState('');

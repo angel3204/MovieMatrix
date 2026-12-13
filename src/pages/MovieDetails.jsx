@@ -11,6 +11,7 @@ import {
 } from '../store/movieSlice';
 import { openTrailer, showToast } from '../store/uiSlice';
 import { useLang } from '../context/LanguageContext';
+import usePageTitle from '../hooks/usePageTitle';
 import { t } from '../data/translations';
 import Tabs from '../components/Tabs';
 import ErrorMessage from '../components/ErrorMessage';
@@ -36,6 +37,11 @@ export default function MovieDetails() {
 
     const localMovie = reduxMedia.find(item => String(item.id) === String(movieId));
     const movie = (apiSelectedMovie && String(apiSelectedMovie.id) === String(movieId)) ? apiSelectedMovie : localMovie;
+
+    usePageTitle(
+        movie ? movie.title : 'Title Details',
+        movie?.description || 'Explore cast, audience reviews, trailers, and ratings on Movie Matrix.'
+    );
 
     const [justAdded, setJustAdded] = useState(false);
 

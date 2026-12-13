@@ -3,6 +3,7 @@ import { useSearchParams, useNavigate } from 'react-router-dom';
 import { useDispatch } from 'react-redux';
 import { showToast } from '../store/uiSlice';
 import { useLang } from '../context/LanguageContext';
+import usePageTitle from '../hooks/usePageTitle';
 import { MOOD_DEFINITIONS, getMoviesByMood } from '../services/movieApi';
 import MovieCard from '../components/MovieCard';
 import MovieSkeleton from '../components/MovieSkeleton';
@@ -37,9 +38,10 @@ export default function MoodMatcher() {
         }
     }, [paramMood, selectedMood]);
 
-    useEffect(() => {
-        document.title = `Movie Matrix - ${t('navMood', lang)}`;
-    }, [lang]);
+    usePageTitle(
+        t('navMood', lang),
+        'Find movies and TV shows matched to your current mood on Movie Matrix.'
+    );
 
     const activeMood = useMemo(() => {
         return MOOD_DEFINITIONS[selectedMood] || MOOD_DEFINITIONS.happy;

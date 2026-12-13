@@ -1,7 +1,12 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
+import usePageTitle from '../hooks/usePageTitle';
 
 export default function NotFound() {
+    usePageTitle(
+        'Page Not Found (404)',
+        'The requested Movie Matrix page could not be found.'
+    );
     return (
         <section
             className="not-found-page"

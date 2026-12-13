@@ -11,6 +11,7 @@ import {
 } from '../store/movieSlice';
 import { useLang } from '../context/LanguageContext';
 import useDebounce from '../hooks/useDebounce';
+import usePageTitle from '../hooks/usePageTitle';
 import MovieCard from '../components/MovieCard';
 import FilterBar from '../components/FilterBar';
 import MovieSkeleton from '../components/MovieSkeleton';
@@ -26,6 +27,11 @@ export default function Search() {
     const searchQuery = useSelector(selectSearchQuery);
     const filteredResults = useSelector(selectFilteredMedia);
     const { status: searchStatus, error: searchError } = useSelector(selectSearchStatus);
+
+    usePageTitle(
+        searchQuery ? `Search: ${searchQuery}` : 'Search',
+        'Search movies and TV shows by title, genre, year, and rating on Movie Matrix.'
+    );
 
     // Debounce the search input by 450ms to avoid firing a request on every keystroke
     const debouncedQuery = useDebounce(searchQuery, 450);
