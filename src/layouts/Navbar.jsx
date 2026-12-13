@@ -36,15 +36,25 @@ export default function Navbar() {
     const userRatings = useSelector(selectUserRatings);
 
     const [scrolled, setScrolled] = useState(false);
+    const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
     const [searchActive, setSearchActive] = useState(false);
     const [showSuggestions, setShowSuggestions] = useState(false);
     const [themeMenuOpen, setThemeMenuOpen] = useState(false);
     const [userMenuOpen, setUserMenuOpen] = useState(false);
 
+    const navRef = useRef(null);
     const searchBoxRef = useRef(null);
     const searchInputRef = useRef(null);
     const themeDropdownRef = useRef(null);
     const userMenuRef = useRef(null);
+
+    // Close mobile menu and dropdowns automatically when route changes
+    useEffect(() => {
+        setMobileMenuOpen(false);
+        setShowSuggestions(false);
+        setThemeMenuOpen(false);
+        setUserMenuOpen(false);
+    }, [location.pathname, location.search]);
 
     // Navbar scroll listener
     useEffect(() => {
@@ -55,9 +65,12 @@ export default function Navbar() {
         return () => window.removeEventListener('scroll', handleScroll);
     }, []);
 
-    // Click outside listener for dropdowns
+    // Click outside and Escape key listener for menus/dropdowns
     useEffect(() => {
         const handleClickOutside = (e) => {
+            if (navRef.current && !navRef.current.contains(e.target)) {
+                setMobileMenuOpen(false);
+            }
             if (searchBoxRef.current && !searchBoxRef.current.contains(e.target)) {
                 setShowSuggestions(false);
                 setSearchActive(false);
@@ -70,8 +83,21 @@ export default function Navbar() {
             }
         };
 
+        const handleKeyDown = (e) => {
+            if (e.key === 'Escape') {
+                setMobileMenuOpen(false);
+                setShowSuggestions(false);
+                setThemeMenuOpen(false);
+                setUserMenuOpen(false);
+            }
+        };
+
         document.addEventListener('click', handleClickOutside);
-        return () => document.removeEventListener('click', handleClickOutside);
+        document.addEventListener('keydown', handleKeyDown);
+        return () => {
+            document.removeEventListener('click', handleClickOutside);
+            document.removeEventListener('keydown', handleKeyDown);
+        };
     }, []);
 
     // Search suggestions calculation
@@ -140,18 +166,31 @@ export default function Navbar() {
         : 'U';
 
     return (
-        <nav id="navbar" className={scrolled ? 'scrolled' : ''} aria-label="Main navigation">
+        <nav id="navbar" ref={navRef} className={scrolled ? 'scrolled' : ''} aria-label="Main navigation">
             <div className="nav-left">
-                <Link
-                    to="/"
-                    className="logo"
-                    id="logo-btn"
-                    style={{ textDecoration: 'none' }}
-                >
-                    MOVIE MATRIX
-                </Link>
+                <div className="nav-brand-row">
+                    <Link
+                        to="/"
+                        className="logo"
+                        id="logo-btn"
+                        style={{ textDecoration: 'none' }}
+                    >
+                        MOVIE MATRIX
+                    </Link>
 
-                <ul className="nav-links">
+                    <button
+                        type="button"
+                        className="mobile-menu-btn"
+                        aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+                        aria-expanded={mobileMenuOpen}
+                        aria-controls="primary-nav-links"
+                        onClick={() => setMobileMenuOpen(prev => !prev)}
+                    >
+                        <span aria-hidden="true">{mobileMenuOpen ? '✕' : '☰'}</span>
+                    </button>
+                </div>
+
+                <ul id="primary-nav-links" className={`nav-links ${mobileMenuOpen ? 'mobile-open' : ''}`}>
                     <li>
                         <NavLink
                             to="/"
@@ -276,7 +315,7 @@ export default function Navbar() {
                                         style={{ width: '100%', background: 'none', border: 'none', textAlign: 'left' }}
                                     >
                                         <img
-                                            src={item.thumb}
+                                            src={item.thumb || '/assets/matrix_awakens.jpg'}
                                             alt={item.title}
                                             className="suggestion-thumb"
                                             loading="lazy"
