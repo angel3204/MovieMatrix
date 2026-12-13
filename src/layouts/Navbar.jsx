@@ -56,12 +56,23 @@ export default function Navbar() {
         setUserMenuOpen(false);
     }, [location.pathname, location.search]);
 
-    // Navbar scroll listener
+    // Navbar scroll listener: transparent over hero, solid dark after 50px
     useEffect(() => {
-        const handleScroll = () => {
-            setScrolled(window.scrollY > 40);
+        let ticking = false;
+        const updateScrolled = () => {
+            setScrolled(window.scrollY > 50);
+            ticking = false;
         };
-        window.addEventListener('scroll', handleScroll);
+
+        const handleScroll = () => {
+            if (!ticking) {
+                window.requestAnimationFrame(updateScrolled);
+                ticking = true;
+            }
+        };
+
+        updateScrolled();
+        window.addEventListener('scroll', handleScroll, { passive: true });
         return () => window.removeEventListener('scroll', handleScroll);
     }, []);
 
