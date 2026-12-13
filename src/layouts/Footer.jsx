@@ -39,14 +39,6 @@ export default function Footer() {
                     <Link to="/movies" className="footer-link">{t('navMovies', lang)}</Link>
                     <Link to="/tv-shows" className="footer-link">{t('navTvShows', lang)}</Link>
                     <Link to="/my-list" className="footer-link">{t('navMyList', lang)}</Link>
-                    <a
-                        href="https://github.com/your-username/movie-matrix"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="footer-link"
-                    >
-                        GitHub Repo
-                    </a>
                 </nav>
 
                 <div className="cinematic-team-branding">
