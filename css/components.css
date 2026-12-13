@@ -51,8 +51,9 @@ main {
     display: flex;
     overflow-x: auto;
     gap: 20px;
-    padding: 15px 10px 25px 5px;
+    padding: 22px 18px 28px 18px;
     scroll-behavior: smooth;
+    scroll-snap-type: x proximity;
     -webkit-overflow-scrolling: touch;
     scrollbar-width: none;
     width: 100%;
@@ -122,10 +123,11 @@ main {
     border-radius: 10px;
     cursor: pointer;
     background-color: var(--bg-card);
-    transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.3s ease, border-color 0.3s ease;
+    transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.25s ease, border-color 0.25s ease;
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
-    border: 1px solid rgba(255, 255, 255, 0.12);
+    border: 1px solid var(--border-color);
     overflow: hidden;
+    scroll-snap-align: start;
 }
 
 .poster-container {
@@ -136,22 +138,68 @@ main {
     position: relative;
 }
 
-.movie-card:hover {
-    transform: translateY(-4px) scale(1.03);
-    z-index: 20;
+@media (hover: hover) {
+    .movie-card:hover {
+        transform: scale(1.08);
+        z-index: 30;
+        box-shadow: 0 16px 36px rgba(0, 0, 0, 0.85), 0 0 20px var(--accent-glow);
+        border-color: var(--accent-color);
+    }
+
+    .movie-card:hover .poster {
+        transform: scale(1.04);
+    }
+
+    .movie-card:hover .movie-card-overlay {
+        opacity: 1;
+    }
+
+    .movie-card:hover .card-bookmark-btn {
+        opacity: 1;
+        border-color: var(--border-color);
+    }
+
+    .movie-card:hover .play-center-btn {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+
+    .movie-card:hover .card-bottom-info {
+        transform: translateY(0);
+        opacity: 1;
+    }
+}
+
+.movie-card:focus-within {
+    transform: scale(1.08);
+    z-index: 30;
     box-shadow: 0 16px 36px rgba(0, 0, 0, 0.85), 0 0 20px var(--accent-glow);
     border-color: var(--accent-color);
+}
+
+.movie-card:focus-within .movie-card-overlay {
+    opacity: 1;
+}
+
+.movie-card:focus-within .card-bookmark-btn {
+    opacity: 1;
+}
+
+.movie-card:focus-within .play-center-btn {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+}
+
+.movie-card:focus-within .card-bottom-info {
+    transform: translateY(0);
+    opacity: 1;
 }
 
 .poster {
     width: 100%;
     height: 100%;
     object-fit: cover;
-    transition: transform 0.4s ease, filter 0.3s ease;
-}
-
-.movie-card:hover .poster {
-    transform: scale(1.05);
+    transition: transform 0.35s ease, filter 0.3s ease;
 }
 
 .movie-card-overlay {
@@ -166,11 +214,7 @@ main {
     flex-direction: column;
     justify-content: space-between;
     padding: 12px;
-    transition: opacity 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.movie-card:hover .movie-card-overlay {
-    opacity: 1;
+    transition: opacity 0.25s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .card-top-bar {
@@ -240,6 +284,11 @@ main {
     box-shadow: 0 0 8px rgba(245, 158, 11, 0.35);
 }
 
+.card-match {
+    color: var(--accent-color);
+    font-weight: 800;
+}
+
 .card-default-rating {
     color: #fbbf24;
     font-weight: 700;
@@ -265,11 +314,6 @@ main {
     font-size: 0.95rem;
     opacity: 0.85;
     transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease, opacity 0.2s ease;
-}
-
-.movie-card:hover .card-bookmark-btn {
-    opacity: 1;
-    border-color: rgba(255, 255, 255, 0.6);
 }
 
 .card-bookmark-btn:hover {
@@ -314,16 +358,11 @@ main {
     font-weight: 800;
 }
 
-.movie-card:hover .play-center-btn {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-}
-
 .play-center-btn:hover {
-    background-color: #ffffff;
+    background-color: var(--text-primary);
     transform: scale(1.08) !important;
-    box-shadow: 0 0 18px rgba(255, 255, 255, 0.8);
-    color: #000;
+    box-shadow: 0 0 18px var(--accent-glow);
+    color: var(--bg-primary);
 }
 
 .card-bottom-info {
@@ -333,11 +372,6 @@ main {
     transform: translateY(6px);
     opacity: 0.85;
     transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.3s ease;
-}
-
-.movie-card:hover .card-bottom-info {
-    transform: translateY(0);
-    opacity: 1;
 }
 
 .card-title {

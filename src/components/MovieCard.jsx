@@ -85,6 +85,13 @@ function MovieCard({
         ? (rankNumber < 10 ? `0${rankNumber}` : `${rankNumber}`)
         : null;
 
+    const handleCardKeyDown = (e) => {
+        if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
+            e.preventDefault();
+            handleCardClick();
+        }
+    };
+
     const handleBookmarkClick = (e) => {
         e.stopPropagation();
         const willBeAdded = !isInList;
@@ -109,7 +116,9 @@ function MovieCard({
         <article
             className={`movie-card ${rankNumber ? 'top10-card' : ''}`}
             data-id={movie.id}
+            tabIndex={0}
             onClick={handleCardClick}
+            onKeyDown={handleCardKeyDown}
             title={`View details for ${movie.title}`}
             style={{ cursor: 'pointer' }}
         >
@@ -160,10 +169,10 @@ function MovieCard({
                             {highlightMatch(movie.title, searchQuery)}
                         </p>
                         <div className="card-sub-info">
+                            {movie.match && <span className="card-match">{movie.match}</span>}
                             <span className="card-default-rating">{defaultRatingText}</span>
                             <span className="card-year">{movie.year}</span>
                             <span className="meta-rating">{movie.rating}</span>
-                            <span className="card-duration">{movie.duration}</span>
                         </div>
                         <div className="card-genre">{movie.genre}</div>
                     </div>
