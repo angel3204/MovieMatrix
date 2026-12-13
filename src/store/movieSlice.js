@@ -1,4 +1,4 @@
-import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
+import { createSlice, createAsyncThunk, createSelector } from '@reduxjs/toolkit';
 import { catalogData } from '../data/catalogData';
 import * as movieApi from '../services/movieApi';
 import { TMDB_GENRE_MAP } from '../services/movieApi';
@@ -400,41 +400,47 @@ export const selectSearchResults = (state) => state.movies.searchResults;
 export const selectFilters = (state) => state.movies.filters;
 export const selectSortOption = (state) => state.movies.sortOption;
 
-// Pagination & Status Selectors
-export const selectMoviesPagination = (state) => ({
-    page: state.movies.moviesPage,
-    hasMore: state.movies.hasMoreMovies,
-    status: state.movies.moviesStatus,
-    error: state.movies.moviesError
-});
+// Pagination & Status Selectors (memoized to avoid returning new object references)
+export const selectMoviesPagination = createSelector(
+    [
+        (state) => state.movies.moviesPage,
+        (state) => state.movies.hasMoreMovies,
+        (state) => state.movies.moviesStatus,
+        (state) => state.movies.moviesError
+    ],
+    (page, hasMore, status, error) => ({ page, hasMore, status, error })
+);
 
-export const selectTVPagination = (state) => ({
-    page: state.movies.tvPage,
-    hasMore: state.movies.hasMoreTV,
-    status: state.movies.tvStatus,
-    error: state.movies.tvError
-});
+export const selectTVPagination = createSelector(
+    [
+        (state) => state.movies.tvPage,
+        (state) => state.movies.hasMoreTV,
+        (state) => state.movies.tvStatus,
+        (state) => state.movies.tvError
+    ],
+    (page, hasMore, status, error) => ({ page, hasMore, status, error })
+);
 
-export const selectHomeStatus = (state) => ({
-    status: state.movies.homeStatus,
-    error: state.movies.homeError
-});
+export const selectHomeStatus = createSelector(
+    [(state) => state.movies.homeStatus, (state) => state.movies.homeError],
+    (status, error) => ({ status, error })
+);
 
-export const selectDetailsStatus = (state) => ({
-    status: state.movies.detailsStatus,
-    error: state.movies.detailsError
-});
+export const selectDetailsStatus = createSelector(
+    [(state) => state.movies.detailsStatus, (state) => state.movies.detailsError],
+    (status, error) => ({ status, error })
+);
 
-export const selectSearchStatus = (state) => ({
-    status: state.movies.searchStatus,
-    error: state.movies.searchError
-});
+export const selectSearchStatus = createSelector(
+    [(state) => state.movies.searchStatus, (state) => state.movies.searchError],
+    (status, error) => ({ status, error })
+);
 
 // Selector for full saved movie objects in My List
-export const selectMyListItems = (state) => {
-    const list = state.movies.myList;
-    return state.movies.allMedia.filter(item => list.includes(item.id));
-};
+export const selectMyListItems = createSelector(
+    [selectAllMedia, selectMyList],
+    (allMedia, myList) => allMedia.filter(item => myList.includes(item.id))
+);
 
 // ==========================================
 // ROBUST FILTER & SORT HELPERS
@@ -658,38 +664,48 @@ export function filterAndSortMedia(items, filters = {}, sortOption = 'default', 
     return sortMediaItems(filtered, sortOption);
 }
 
-// Filtered TV Shows Selector (respects genre, year, rating, sortOption)
-export const selectFilteredTVShows = (state) => {
-    return filterAndSortMedia(state.movies.tvShows, state.movies.filters, state.movies.sortOption, true);
-};
+// Filtered TV Shows Selector (memoized; respects genre, year, rating, sortOption)
+export const selectFilteredTVShows = createSelector(
+    [selectTVShows, selectFilters, selectSortOption],
+    (tvShows, filters, sortOption) => filterAndSortMedia(tvShows, filters, sortOption, true)
+);
 
-// Filtered Movies Selector (respects genre, year, rating, sortOption)
-export const selectFilteredMovies = (state) => {
-    return filterAndSortMedia(state.movies.movies, state.movies.filters, state.movies.sortOption, true);
-};
+// Filtered Movies Selector (memoized; respects genre, year, rating, sortOption)
+export const selectFilteredMovies = createSelector(
+    [selectMovies, selectFilters, selectSortOption],
+    (movies, filters, sortOption) => filterAndSortMedia(movies, filters, sortOption, true)
+);
 
-// Filtered Media Selector (allMedia or searchResults, respects mediaType, genre, year, rating, sortOption)
-export const selectFilteredMedia = (state) => {
-    const { allMedia, searchQuery, searchResults, searchStatus, filters, sortOption } = state.movies;
-    const trimmed = searchQuery ? searchQuery.trim() : '';
+// Filtered Media Selector (memoized; allMedia or searchResults)
+export const selectFilteredMedia = createSelector(
+    [
+        selectAllMedia,
+        selectSearchQuery,
+        selectSearchResults,
+        (state) => state.movies.searchStatus,
+        selectFilters,
+        selectSortOption
+    ],
+    (allMedia, searchQuery, searchResults, searchStatus, filters, sortOption) => {
+        const trimmed = searchQuery ? searchQuery.trim() : '';
 
-    // When an API search has succeeded for a multi-character query, show those results directly
-    if (trimmed.length > 1 && searchStatus === 'succeeded') {
-        return filterAndSortMedia(searchResults, filters, sortOption, false);
+        if (trimmed.length > 1 && searchStatus === 'succeeded') {
+            return filterAndSortMedia(searchResults, filters, sortOption, false);
+        }
+
+        let source = allMedia;
+        if (trimmed !== '') {
+            const q = trimmed.toLowerCase();
+            source = source.filter(item =>
+                (item.title && item.title.toLowerCase().includes(q)) ||
+                (item.description && item.description.toLowerCase().includes(q)) ||
+                (item.cast && item.cast.toLowerCase().includes(q)) ||
+                (item.genre && item.genre.toLowerCase().includes(q))
+            );
+        }
+
+        return filterAndSortMedia(source, filters, sortOption, false);
     }
-
-    let source = allMedia;
-    if (trimmed !== '') {
-        const q = trimmed.toLowerCase();
-        source = source.filter(item =>
-            (item.title && item.title.toLowerCase().includes(q)) ||
-            (item.description && item.description.toLowerCase().includes(q)) ||
-            (item.cast && item.cast.toLowerCase().includes(q)) ||
-            (item.genre && item.genre.toLowerCase().includes(q))
-        );
-    }
-
-    return filterAndSortMedia(source, filters, sortOption, false);
-};
+);
 
 export default movieSlice.reducer;
