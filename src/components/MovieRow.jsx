@@ -10,14 +10,14 @@ function MovieRow({
 }) {
     const rowRef = useRef(null);
 
-    if (!items || items.length === 0) return null;
-
     const handleScroll = useCallback((direction) => {
         if (rowRef.current) {
             const scrollDistance = direction === 'left' ? -600 : 600;
             rowRef.current.scrollBy({ left: scrollDistance, behavior: 'smooth' });
         }
     }, []);
+
+    if (!items || items.length === 0) return null;
 
     return (
         <section className={`movie-row ${isTop10 ? 'top10-row' : ''}`} aria-label={title}>

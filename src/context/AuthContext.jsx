@@ -37,18 +37,19 @@ export function AuthProvider({ children }) {
             }
         } catch (err) {
             console.error("Failed to restore auth session from localStorage:", err);
-        } finally {
-            // Keep loading indicator brief but sufficient to prevent flash of wrong UI
-            const timer = setTimeout(() => {
-                if (isMounted) {
-                    setLoading(false);
-                }
-            }, 300);
-            return () => {
-                isMounted = false;
-                clearTimeout(timer);
-            };
         }
+
+        // Keep loading indicator brief but sufficient to prevent flash of wrong UI
+        const timer = setTimeout(() => {
+            if (isMounted) {
+                setLoading(false);
+            }
+        }, 300);
+
+        return () => {
+            isMounted = false;
+            clearTimeout(timer);
+        };
     }, []);
 
     // Login function

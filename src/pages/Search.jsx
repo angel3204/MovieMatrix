@@ -32,7 +32,7 @@ export default function Search() {
 
     // Sync URL query param (?q=...) into Redux searchQuery when navigating directly
     useEffect(() => {
-        if (queryParam && queryParam !== searchQuery) {
+        if (queryParam) {
             dispatch(setSearchQuery(queryParam));
         }
     }, [queryParam, dispatch]);

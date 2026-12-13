@@ -10,6 +10,10 @@
   position: relative;
 }
 
+.movie-matrix-app {
+  overflow-x: clip;
+}
+
 /* Ensure smooth modal open/close states */
 .modal.hidden {
   display: none !important;
@@ -30,4 +34,45 @@
   clip: rect(0, 0, 0, 0);
   white-space: nowrap;
   border: 0;
+}
+
+/* Responsive safeguards at 768px and 360px viewports */
+@media (max-width: 768px) {
+  .details-info-col {
+    width: 100%;
+    min-width: 0 !important;
+  }
+
+  .details-backdrop-header {
+    height: 300px !important;
+    padding-bottom: 28px !important;
+  }
+
+  .details-layout-container {
+    padding: 20px !important;
+  }
+
+  .movie-matrix-filter-bar {
+    padding: 14px !important;
+  }
+}
+
+@media (max-width: 480px) {
+  .nav-right {
+    flex-wrap: wrap;
+    justify-content: space-between;
+  }
+
+  .auth-box {
+    padding: 22px 16px !important;
+  }
+
+  .movie-matrix-dropdown {
+    min-width: 120px !important;
+    flex: 1 1 120px;
+  }
+
+  .details-backdrop-header {
+    height: 240px !important;
+  }
 }

@@ -41,6 +41,15 @@ function MovieCard({
     const userRatings = useSelector(selectUserRatings);
     const [justAdded, setJustAdded] = useState(false);
 
+    const handleCardClick = useCallback(() => {
+        if (!movie) return;
+        if (onSelectMovie) {
+            onSelectMovie(movie);
+        } else {
+            navigate(`/movie/${movie.id}`);
+        }
+    }, [onSelectMovie, movie, navigate]);
+
     if (!movie) return null;
 
     const isInList = myList.includes(movie.id);
@@ -74,14 +83,6 @@ function MovieCard({
     const formattedRank = rankNumber
         ? (rankNumber < 10 ? `0${rankNumber}` : `${rankNumber}`)
         : null;
-
-    const handleCardClick = useCallback(() => {
-        if (onSelectMovie) {
-            onSelectMovie(movie);
-        } else {
-            navigate(`/movie/${movie.id}`);
-        }
-    }, [onSelectMovie, movie, navigate]);
 
     const handleBookmarkClick = (e) => {
         e.stopPropagation();

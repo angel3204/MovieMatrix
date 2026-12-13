@@ -6,16 +6,18 @@ export default function Toast() {
     const dispatch = useDispatch();
     const toast = useSelector(selectToast);
     const timerRef = useRef(null);
+    const toastId = toast?.id;
+    const toastVisible = toast?.visible;
 
     useEffect(() => {
-        if (toast && toast.visible) {
+        if (toastVisible) {
             clearTimeout(timerRef.current);
             timerRef.current = setTimeout(() => {
                 dispatch(hideToast());
             }, 3200);
         }
         return () => clearTimeout(timerRef.current);
-    }, [toast?.id, toast?.visible, dispatch]);
+    }, [toastId, toastVisible, dispatch]);
 
     if (!toast || !toast.visible || !toast.message) return null;
 
