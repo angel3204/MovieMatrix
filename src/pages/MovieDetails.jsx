@@ -16,6 +16,7 @@ import { t } from '../data/translations';
 import Tabs from '../components/Tabs';
 import ErrorMessage from '../components/ErrorMessage';
 import MovieSkeleton from '../components/MovieSkeleton';
+import PosterImage from '../components/PosterImage';
 
 const TABS_CONFIG = [
     { id: 'overview', label: 'Overview', icon: '📖' },
@@ -154,16 +155,11 @@ export default function MovieDetails() {
             <div className="details-container" style={{ maxWidth: '1200px', margin: '-30px auto 0', padding: '0 4%', position: 'relative', zIndex: 5 }}>
                 <div className="details-layout-container" style={{ background: 'var(--bg-secondary)', border: '1px solid var(--border-color)', borderRadius: '16px', padding: '32px', boxShadow: '0 20px 40px rgba(0,0,0,0.6)' }}>
                     <div className="details-poster-col">
-                        <img
-                            src={movie.thumb || '/assets/matrix_awakens.jpg'}
+                        <PosterImage
+                            src={movie.thumb}
                             alt={`${movie.title} poster`}
                             className="details-poster-img"
-                            loading="lazy"
                             style={{ borderRadius: '12px', width: '100%', maxWidth: '320px', boxShadow: '0 10px 30px rgba(0,0,0,0.7)' }}
-                            onError={(e) => {
-                                e.currentTarget.onerror = null;
-                                e.currentTarget.src = '/assets/matrix_awakens.jpg';
-                            }}
                         />
                     </div>
 

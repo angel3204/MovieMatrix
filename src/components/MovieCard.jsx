@@ -5,6 +5,7 @@ import { selectMyList, toggleMyList } from '../store/movieSlice';
 import { selectUserRatings } from '../store/ratingsSlice';
 import { openTrailer, showToast } from '../store/uiSlice';
 import { useLang } from '../context/LanguageContext';
+import PosterImage from './PosterImage';
 import { t } from '../data/translations';
 
 function highlightMatch(text, query) {
@@ -119,15 +120,10 @@ function MovieCard({
             )}
 
             <div className="poster-container">
-                <img
-                    src={movie.thumb || '/assets/matrix_awakens.jpg'}
+                <PosterImage
+                    src={movie.thumb}
                     alt={`${movie.title} poster`}
                     className="poster"
-                    loading="lazy"
-                    onError={(e) => {
-                        e.currentTarget.onerror = null;
-                        e.currentTarget.src = '/assets/matrix_awakens.jpg';
-                    }}
                 />
                 <div className="movie-card-overlay">
                     <div className="card-top-bar">

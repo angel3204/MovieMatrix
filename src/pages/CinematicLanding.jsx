@@ -5,6 +5,7 @@ import { dismissLanding, openTrailer } from '../store/uiSlice';
 import { useLang } from '../context/LanguageContext';
 import { t } from '../data/translations';
 import Footer from '../layouts/Footer';
+import PosterImage from '../components/PosterImage';
 
 const ROTATIONS = [-14, 10, -6, 12, -10, 8, -4, 15, -8, 6, -12, 11, -5, 9, -15, 7, -9, 13, -11, 5, -7, 14, -13, 8];
 const SCALE_FACTORS = [0.92, 1.05, 0.88, 1.1, 0.95, 1.02, 0.9, 1.08, 0.94, 1.04, 0.89, 1.06];
@@ -95,14 +96,9 @@ export default function CinematicLanding() {
                                 animationDelay: `${delay}s`
                             }}
                         >
-                            <img
+                            <PosterImage
                                 src={item && item.thumb ? item.thumb : '/assets/matrix_awakens.jpg'}
                                 alt={item ? item.title : 'Movie Poster'}
-                                loading="lazy"
-                                onError={(e) => {
-                                    e.currentTarget.onerror = null;
-                                    e.currentTarget.src = '/assets/matrix_awakens.jpg';
-                                }}
                             />
                         </div>
                     );
