@@ -431,43 +431,57 @@ main {
     border-radius: 10px;
     overflow: hidden;
     position: relative;
-    border: 1px solid rgba(255, 255, 255, 0.12);
+    border: 1px solid var(--border-color);
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
     background-color: var(--bg-card);
     transition: border-color 0.35s ease, box-shadow 0.35s ease;
 }
 
 .rank-number-wrapper {
-    flex: 0 0 100px;
+    flex: 0 0 86px;
     height: 140px;
     display: flex;
     align-items: center;
     justify-content: center;
     z-index: 1;
-    margin-right: -25px;
+    margin-right: -18px;
     pointer-events: none;
     user-select: none;
 }
 
 .rank-number {
-    font-size: 7.8rem;
+    font-size: 7.5rem;
     font-weight: 900;
     line-height: 1;
     font-family: 'Inter', sans-serif;
     color: var(--bg-primary);
-    -webkit-text-stroke: 4px rgba(255, 255, 255, 0.45);
+    -webkit-text-stroke: 3px var(--text-secondary);
     text-shadow: 0 4px 15px rgba(0, 0, 0, 0.9);
-    transition: all 0.35s ease;
+    transition: transform 0.3s ease, color 0.3s ease, -webkit-text-stroke-color 0.3s ease;
 }
 
-.top10-card:hover .rank-number {
+@media (hover: hover) {
+    .top10-card:hover .rank-number {
+        -webkit-text-stroke-color: var(--accent-color);
+        color: var(--accent-glow);
+        text-shadow: 0 0 25px var(--accent-glow);
+        transform: scale(1.06) translateX(-4px);
+    }
+
+    .top10-card:hover .poster-container {
+        border-color: var(--accent-color);
+        box-shadow: 0 18px 38px rgba(0, 0, 0, 0.85), 0 0 22px var(--accent-glow);
+    }
+}
+
+.top10-card:focus-within .rank-number {
     -webkit-text-stroke-color: var(--accent-color);
     color: var(--accent-glow);
     text-shadow: 0 0 25px var(--accent-glow);
-    transform: scale(1.08) translateX(-4px);
+    transform: scale(1.06) translateX(-4px);
 }
 
-.top10-card:hover .poster-container {
+.top10-card:focus-within .poster-container {
     border-color: var(--accent-color);
     box-shadow: 0 18px 38px rgba(0, 0, 0, 0.85), 0 0 22px var(--accent-glow);
 }

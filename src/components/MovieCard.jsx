@@ -81,9 +81,7 @@ function MovieCard({
     const removeListTitle = t('removeFromMyList', lang);
     const typeLabelText = movie.type === 'tv' ? t('filterTvShow', lang) : t('filterMovie', lang);
 
-    const formattedRank = rankNumber
-        ? (rankNumber < 10 ? `0${rankNumber}` : `${rankNumber}`)
-        : null;
+    const formattedRank = rankNumber ? String(rankNumber) : null;
 
     const handleCardKeyDown = (e) => {
         if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {

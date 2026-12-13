@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { useSelector, useDispatch } from 'react-redux';
 import {
@@ -39,6 +39,12 @@ export default function Home() {
     const showLanding = useSelector(selectShowLanding);
     const homeSections = useSelector(selectHomeSections);
     const { status: homeStatus, error: homeError } = useSelector(selectHomeStatus);
+
+    // Reuse loaded trending items for Top 10 Today without an extra API request
+    const top10Today = useMemo(
+        () => (homeSections.trending || []).slice(0, 10),
+        [homeSections.trending]
+    );
 
     // Fetch home sections on mount and abort if unmounted mid-flight
     useEffect(() => {
@@ -114,6 +120,15 @@ export default function Home() {
                         <h3>No results found</h3>
                         <p>No titles are available right now. Please try again later.</p>
                     </div>
+                )}
+
+                {/* Top 10 Today Section (reuses trending items) */}
+                {top10Today.length > 0 && (
+                    <MovieRow
+                        title={t('rowTop10Today', lang)}
+                        items={top10Today}
+                        isTop10={true}
+                    />
                 )}
 
                 {/* 1. Trending Now Section */}
